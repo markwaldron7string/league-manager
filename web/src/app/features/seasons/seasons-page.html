@@ -1,0 +1,24 @@
+<a routerLink="/leagues">All leagues</a>
+
+@if (league(); as currentLeague) {
+  <h1>{{ currentLeague.name }}</h1>
+}
+
+@if (loadError(); as message) {
+    <p role="alert">{{ message }}</p>
+}
+
+@if (seasons(); as seasonList) {
+  @if (seasonList.length === 0) {
+    <p>No seasons yet.</p>
+  } @else {
+    <ul>
+      @for (season of seasonList; track season.id) {
+        <li>
+          {{ season.name }}: {{ season.startDate | date: 'mediumDate' }} to
+          {{ season.endDate | date: 'mediumDate' }}
+        </li>
+      }
+    </ul>
+  }
+}

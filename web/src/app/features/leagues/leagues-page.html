@@ -28,7 +28,7 @@
   } @else {
     <ul>
       @for (league of leagueList; track league.id) {
-        <li>{{ league.name }}</li>
+        <li><a [routerLink]="['/leagues', league.id]">{{ league.name }}</a></li>
       }
     </ul>
   }

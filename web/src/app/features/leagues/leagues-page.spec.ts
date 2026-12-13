@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { League } from './league';
 import { LeagueApi } from './league-api';
 import { LeaguesPage } from './leagues-page';
+import { provideRouter } from '@angular/router';
 
 describe('LeaguesPage', () => {
   async function renderPage(
@@ -13,7 +14,7 @@ describe('LeaguesPage', () => {
   ): Promise<ComponentFixture<LeaguesPage>> {
     TestBed.configureTestingModule({
       imports: [LeaguesPage],
-      providers: [{ provide: LeagueApi, useValue: fakeLeagueApi }],
+      providers: [provideRouter([]), { provide: LeagueApi, useValue: fakeLeagueApi }],
     });
 
     const fixture = TestBed.createComponent(LeaguesPage);
@@ -190,5 +191,22 @@ describe('LeaguesPage', () => {
     expect(alert?.textContent?.trim()).toBe('The leagues could not be loaded.');
     expect(page.textContent).not.toContain('No leagues yet.');
     expect(page.querySelector('ul')).toBeNull();
+  });
+
+    it('links each league name to its seasons page', async () => {
+    // Arrange
+    const leagues: League[] = [
+      { id: 7, name: 'Bay League' },
+      { id: 3, name: 'Cedar League' },
+    ];
+
+    // Act
+    const fixture = await renderPage({ getLeagues: () => of(leagues) });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const links = Array.from(page.querySelectorAll<HTMLAnchorElement>('li a'));
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Bay League', 'Cedar League']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/leagues/7', '/leagues/3']);
   });
 });

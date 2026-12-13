@@ -1,0 +1,137 @@
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { Season } from './season';
+import { SeasonApi } from './season-api';
+import { SeasonsPage } from './seasons-page';
+import { LeagueApi } from '../leagues/league-api';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+
+describe('SeasonsPage', () => {
+  async function renderPage(fakeLeagueApi: Partial<LeagueApi>, fakeSeasonApi: Partial<SeasonApi>) {
+    TestBed.configureTestingModule({
+      imports: [SeasonsPage],
+      providers: [
+        provideRouter([]),
+        { provide: LeagueApi, useValue: fakeLeagueApi },
+        { provide: SeasonApi, useValue: fakeSeasonApi },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(SeasonsPage);
+    fixture.componentRef.setInput('leagueId', '5');
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  it('shows the league name as the heading', async () => {
+    // Arrange
+    const getLeague = vi.fn().mockReturnValue(of({ id: 5, name: 'Cedar League' }));
+
+    // Act
+    const fixture = await renderPage({ getLeague }, { getSeasons: () => of([]) });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('h1')?.textContent?.trim()).toBe('Cedar League');
+    expect(getLeague).toHaveBeenCalledWith(5);
+  });
+
+  it('lists each season with its dates in the order the API returns them', async () => {
+    // Arrange
+    const seasons: Season[] = [
+      { id: 2, leagueId: 5, name: 'Spring 2028', startDate: '2028-03-01', endDate: '2028-06-01' },
+      { id: 1, leagueId: 5, name: 'Fall 2027', startDate: '2027-09-01', endDate: '2027-11-15' },
+    ];
+    const getSeasons = vi.fn().mockReturnValue(of(seasons));
+
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const items = Array.from(page.querySelectorAll('li')).map((item) =>
+      item.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(items).toEqual([
+      'Spring 2028: Mar 1, 2028 to Jun 1, 2028',
+      'Fall 2027: Sep 1, 2027 to Nov 15, 2027',
+    ]);
+    expect(getSeasons).toHaveBeenCalledWith(5);
+  });
+
+  it('shows "No seasons yet." when the league has no seasons', async () => {
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons: () => of([]) },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('No seasons yet.');
+    expect(page.querySelector('ul')).toBeNull();
+  });
+
+  it("shows the API's message and no list when the league doesn't exist", async () => {
+    // Arrange
+    const notFound = () =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 404,
+            statusText: 'Not Found',
+            error: { title: 'Not Found', status: 404, detail: 'League 5 was not found.' },
+          }),
+      );
+
+    // Act
+    const fixture = await renderPage({ getLeague: notFound }, { getSeasons: notFound });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const alert = page.querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe('League 5 was not found.');
+    expect(page.querySelector('h1')).toBeNull();
+    expect(page.querySelector('ul')).toBeNull();
+    expect(page.textContent).not.toContain('No seasons yet.');
+  });
+
+  it('shows an error message when the seasons cannot load', async () => {
+    // Arrange
+    const getSeasons = () =>
+      throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' }));
+
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const alert = page.querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe('The seasons could not be loaded.');
+    expect(page.querySelector('ul')).toBeNull();
+    expect(page.textContent).not.toContain('No seasons yet.');
+  });
+
+    it('links back to the leagues page, even when the league does not exist', async () => {
+    // Arrange
+    const notFound = () =>
+      throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }));
+
+    // Act
+    const fixture = await renderPage({ getLeague: notFound }, { getSeasons: notFound });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const link = Array.from(page.querySelectorAll('a')).find(
+      (anchor) => anchor.textContent?.trim() === 'All leagues',
+    );
+    expect(link?.getAttribute('href')).toBe('/leagues');
+  });
+});
