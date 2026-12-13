@@ -87,4 +87,32 @@ public class SeasonService : ISeasonService
             season.StartDate,
             season.EndDate);
     }
+
+    public async Task<SeasonResponse> GetSeasonByIdAsync(
+        int leagueId,
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var leagueExists = await _db.Leagues
+            .AnyAsync(league => league.Id == leagueId, cancellationToken);
+
+        if (!leagueExists)
+        {
+            throw new NotFoundException($"League {leagueId} was not found.");
+        }
+
+        var season = await _db.Seasons
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                season => season.Id == id && season.LeagueId == leagueId,
+                cancellationToken)
+            ?? throw new NotFoundException($"Season {id} was not found in league {leagueId}.");
+
+        return new SeasonResponse(
+            season.Id,
+            season.LeagueId,
+            season.Name,
+            season.StartDate,
+            season.EndDate);
+    }
 }

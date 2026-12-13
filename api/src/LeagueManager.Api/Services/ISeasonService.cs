@@ -8,4 +8,9 @@ public interface ISeasonService
         int leagueId,
         CreateSeasonRequest request,
         CancellationToken cancellationToken);
+
+    Task<SeasonResponse> GetSeasonByIdAsync(
+        int leagueId,
+        int id,
+        CancellationToken cancellationToken);
 }
