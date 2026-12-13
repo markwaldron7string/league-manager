@@ -5,12 +5,14 @@ import { SeasonApi } from './season-api';
 import { SeasonsPage } from './seasons-page';
 import { LeagueApi } from '../leagues/league-api';
 import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 
 describe('SeasonsPage', () => {
   async function renderPage(fakeLeagueApi: Partial<LeagueApi>, fakeSeasonApi: Partial<SeasonApi>) {
     TestBed.configureTestingModule({
       imports: [SeasonsPage],
       providers: [
+        provideRouter([]),
         { provide: LeagueApi, useValue: fakeLeagueApi },
         { provide: SeasonApi, useValue: fakeSeasonApi },
       ],
@@ -35,7 +37,7 @@ describe('SeasonsPage', () => {
     expect(getLeague).toHaveBeenCalledWith(5);
   });
 
-    it('lists each season with its dates in the order the API returns them', async () => {
+  it('lists each season with its dates in the order the API returns them', async () => {
     // Arrange
     const seasons: Season[] = [
       { id: 2, leagueId: 5, name: 'Spring 2028', startDate: '2028-03-01', endDate: '2028-06-01' },
@@ -61,7 +63,7 @@ describe('SeasonsPage', () => {
     expect(getSeasons).toHaveBeenCalledWith(5);
   });
 
-    it('shows "No seasons yet." when the league has no seasons', async () => {
+  it('shows "No seasons yet." when the league has no seasons', async () => {
     // Act
     const fixture = await renderPage(
       { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
@@ -74,7 +76,7 @@ describe('SeasonsPage', () => {
     expect(page.querySelector('ul')).toBeNull();
   });
 
-    it("shows the API's message and no list when the league doesn't exist", async () => {
+  it("shows the API's message and no list when the league doesn't exist", async () => {
     // Arrange
     const notFound = () =>
       throwError(

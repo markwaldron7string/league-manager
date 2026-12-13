@@ -7,9 +7,10 @@ import { LeagueApi } from '../leagues/league-api';
 import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { problemDetail } from '../../shared/problem-detail';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   selector: 'app-seasons-page',
   styleUrl: './seasons-page.scss',
   templateUrl: './seasons-page.html',
