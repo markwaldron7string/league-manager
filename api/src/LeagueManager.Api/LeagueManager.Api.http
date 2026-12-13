@@ -109,3 +109,15 @@ Content-Type: application/json
   "startDate": "2027-03-01",
   "endDate": "2027-06-30"
 }
+
+### Get a season that exists (expect 200). Use a season id from the create response above.
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/1
+
+### Get a season that doesn't exist (expect 404)
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/99999
+
+### List seasons in a league (expect 200, newest start date first)
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons
+
+### List seasons in a league that doesn't exist (expect 404)
+GET {{hostAddress}}/api/v1/leagues/99999/seasons

@@ -15,6 +15,17 @@ public class SeasonsController : ControllerBase
         _seasonService = seasonService;
     }
 
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<SeasonResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<SeasonResponse>>> GetSeasons(
+        int leagueId,
+        CancellationToken cancellationToken)
+    {
+        var seasons = await _seasonService.GetSeasonsAsync(leagueId, cancellationToken);
+        return Ok(seasons);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<SeasonResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
