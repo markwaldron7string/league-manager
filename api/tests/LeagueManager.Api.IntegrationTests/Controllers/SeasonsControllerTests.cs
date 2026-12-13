@@ -292,6 +292,47 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
         Assert.Equal(season.StartDate, actual.StartDate);
         Assert.Equal(season.EndDate, actual.EndDate);
     }
+    [Fact]
+    public async Task GetSeasonById_MissingSeason_Returns404()
+    {
+        // Arrange
+        var league = await CreateLeagueAsync("Test League");
+        var missingSeasonId = 99999;
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{missingSeasonId}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(
+            $"Season {missingSeasonId} was not found in league {league.Id}.",
+            problem.Detail);
+    }
+    [Fact]
+    public async Task GetSeasonById_SeasonInDifferentLeague_Returns404()
+    {
+        // Arrange
+        var firstLeague = await CreateLeagueAsync("First League");
+        var secondLeague = await CreateLeagueAsync("Second League");
+        var season = await CreateSeasonAsync(firstLeague.Id, "Spring Season");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{secondLeague.Id}/seasons/{season.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(
+            $"Season {season.Id} was not found in league {secondLeague.Id}.",
+            problem.Detail);
+    }
 
     private async Task<LeagueResponse> CreateLeagueAsync(string name)
     {
