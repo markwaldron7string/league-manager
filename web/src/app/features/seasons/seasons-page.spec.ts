@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { Season } from './season';
 import { SeasonApi } from './season-api';
-import { LeagueApi } from '../leagues/league-api';
 import { SeasonsPage } from './seasons-page';
+import { LeagueApi } from '../leagues/league-api';
 
 describe('SeasonsPage', () => {
   async function renderPage(fakeLeagueApi: Partial<LeagueApi>, fakeSeasonApi: Partial<SeasonApi>) {
@@ -31,5 +32,31 @@ describe('SeasonsPage', () => {
     const page: HTMLElement = fixture.nativeElement;
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Cedar League');
     expect(getLeague).toHaveBeenCalledWith(5);
+  });
+
+    it('lists each season with its dates in the order the API returns them', async () => {
+    // Arrange
+    const seasons: Season[] = [
+      { id: 2, leagueId: 5, name: 'Spring 2028', startDate: '2028-03-01', endDate: '2028-06-01' },
+      { id: 1, leagueId: 5, name: 'Fall 2027', startDate: '2027-09-01', endDate: '2027-11-15' },
+    ];
+    const getSeasons = vi.fn().mockReturnValue(of(seasons));
+
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const items = Array.from(page.querySelectorAll('li')).map((item) =>
+      item.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(items).toEqual([
+      'Spring 2028: Mar 1, 2028 to Jun 1, 2028',
+      'Fall 2027: Sep 1, 2027 to Nov 15, 2027',
+    ]);
+    expect(getSeasons).toHaveBeenCalledWith(5);
   });
 });
