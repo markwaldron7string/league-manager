@@ -333,6 +333,24 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
             $"Season {season.Id} was not found in league {secondLeague.Id}.",
             problem.Detail);
     }
+    [Fact]
+    public async Task GetSeasonById_LeagueNotFound_Returns404()
+    {
+        // Arrange
+        var missingLeagueId = 99999;
+        var seasonId = 1;
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{missingLeagueId}/seasons/{seasonId}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal($"League {missingLeagueId} was not found.", problem.Detail);
+    }
 
     private async Task<LeagueResponse> CreateLeagueAsync(string name)
     {
