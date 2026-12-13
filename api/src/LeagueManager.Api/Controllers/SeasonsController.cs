@@ -15,6 +15,18 @@ public class SeasonsController : ControllerBase
         _seasonService = seasonService;
     }
 
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<SeasonResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SeasonResponse>> GetSeasonById(
+        int leagueId,
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var season = await _seasonService.GetSeasonByIdAsync(leagueId, id, cancellationToken);
+        return Ok(season);
+    }
+
     [HttpPost]
     [ProducesResponseType<SeasonResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -26,6 +38,9 @@ public class SeasonsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var season = await _seasonService.CreateSeasonAsync(leagueId, request, cancellationToken);
-        return Created($"/api/v1/leagues/{leagueId}/seasons/{season.Id}", season);
+        return CreatedAtAction(
+            nameof(GetSeasonById),
+            new { leagueId, id = season.Id },
+            season);
     }
 }
