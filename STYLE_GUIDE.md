@@ -1,6 +1,6 @@
 # League Manager Style Guide
 
-Version 1.4. "League Manager" is a placeholder name until the project has a real one.
+Version 1.5. "League Manager" is a placeholder name until the project has a real one.
 
 ## 1. About this guide
 
@@ -303,7 +303,8 @@ web/src/app/
 ```
 
 - Each feature gets a folder under `features/`
-- Code shared by more than one feature goes in `shared/` once it exists. Nothing moves there until a second feature needs it.
+- General helpers used by more than one feature go in `shared/` (like `problemDetail`). Nothing moves there until a second feature needs it.
+- A feature can use another feature's API service and types directly (`SeasonsPage` uses `LeagueApi`). They stay in their own feature's folder.
 
 #### Naming
 
@@ -342,6 +343,7 @@ Requests flow one way: **Component → Service → API**
 
 - Vitest, run through `ng test`
 - Every acceptance criterion gets at least one test
+- Tests run in the `America/New_York` time zone, set in the `test` script in `package.json`, so date bugs that hide in UTC (like on CI) still fail
 - Tests never call the real API. Services are tested with `HttpTestingController`, and components get a fake service.
 - Tests find elements by what the user sees (text, labels, buttons), not by CSS classes
 - `describe` names the thing being tested; `it` describes the behavior in plain words
