@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { League } from './league';
 import { LeagueApi } from './league-api';
 import { LeaguesPage } from './leagues-page';
+import { provideRouter } from '@angular/router';
 
 describe('LeaguesPage', () => {
   async function renderPage(
@@ -13,7 +14,7 @@ describe('LeaguesPage', () => {
   ): Promise<ComponentFixture<LeaguesPage>> {
     TestBed.configureTestingModule({
       imports: [LeaguesPage],
-      providers: [{ provide: LeagueApi, useValue: fakeLeagueApi }],
+      providers: [provideRouter([]), { provide: LeagueApi, useValue: fakeLeagueApi }],
     });
 
     const fixture = TestBed.createComponent(LeaguesPage);

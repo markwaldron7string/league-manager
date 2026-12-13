@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -11,6 +11,7 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { CreateLeagueRequest, League } from './league';
 import { LeagueApi } from './league-api';
+import { RouterLink } from '@angular/router';
 
 function notBlank(control: AbstractControl<string>): ValidationErrors | null {
   return control.value.trim().length === 0 ? { blank: true } : null;
@@ -23,7 +24,7 @@ function problemDetail(error: HttpErrorResponse): string | undefined {
 
 @Component({
   selector: 'app-leagues-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './leagues-page.html',
   styleUrl: './leagues-page.scss',
 })
