@@ -3,12 +3,16 @@
 }
 
 @if (seasons(); as seasonList) {
-  <ul>
-    @for (season of seasonList; track season.id) {
-      <li>
-        {{ season.name }}: {{ season.startDate | date: 'mediumDate' }} to
-        {{ season.endDate | date: 'mediumDate' }}
-      </li>
-    }
-  </ul>
+  @if (seasonList.length === 0) {
+    <p>No seasons yet.</p>
+  } @else {
+    <ul>
+      @for (season of seasonList; track season.id) {
+        <li>
+          {{ season.name }}: {{ season.startDate | date: 'mediumDate' }} to
+          {{ season.endDate | date: 'mediumDate' }}
+        </li>
+      }
+    </ul>
+  }
 }
