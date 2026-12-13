@@ -238,6 +238,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
         Assert.NotNull(problem);
         Assert.Contains(missingField, problem.Errors.Keys);
     }
+
     [Fact]
     public async Task CreateSeason_ValidRequest_ReturnsLocationOfNewSeason()
     {
@@ -270,6 +271,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
         Assert.Equal(createdSeason.LeagueId, season.LeagueId);
         Assert.Equal(createdSeason.Name, season.Name);
     }
+
     [Fact]
     public async Task GetSeasonById_ExistingSeason_Returns200WithSeason()
     {
@@ -292,6 +294,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
         Assert.Equal(season.StartDate, actual.StartDate);
         Assert.Equal(season.EndDate, actual.EndDate);
     }
+
     [Fact]
     public async Task GetSeasonById_MissingSeason_Returns404()
     {
@@ -312,6 +315,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
             $"Season {missingSeasonId} was not found in league {league.Id}.",
             problem.Detail);
     }
+
     [Fact]
     public async Task GetSeasonById_SeasonInDifferentLeague_Returns404()
     {
@@ -333,6 +337,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
             $"Season {season.Id} was not found in league {secondLeague.Id}.",
             problem.Detail);
     }
+
     [Fact]
     public async Task GetSeasonById_LeagueNotFound_Returns404()
     {
