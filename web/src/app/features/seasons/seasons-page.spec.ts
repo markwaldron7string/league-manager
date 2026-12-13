@@ -1,21 +1,32 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+
+import { LeagueApi } from '../leagues/league-api';
 import { SeasonsPage } from './seasons-page';
 
 describe('SeasonsPage', () => {
-  let component: SeasonsPage;
-  let fixture: ComponentFixture<SeasonsPage>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  async function renderPage(fakeLeagueApi: Partial<LeagueApi>) {
+    TestBed.configureTestingModule({
       imports: [SeasonsPage],
-    }).compileComponents();
+      providers: [{ provide: LeagueApi, useValue: fakeLeagueApi }],
+    });
 
-    fixture = TestBed.createComponent(SeasonsPage);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(SeasonsPage);
+    fixture.componentRef.setInput('leagueId', '5');
     await fixture.whenStable();
-  });
+    return fixture;
+  }
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('shows the league name as the heading', async () => {
+    // Arrange
+    const getLeague = vi.fn().mockReturnValue(of({ id: 5, name: 'Cedar League' }));
+
+    // Act
+    const fixture = await renderPage({ getLeague });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('h1')?.textContent?.trim()).toBe('Cedar League');
+    expect(getLeague).toHaveBeenCalledWith(5);
   });
 });
