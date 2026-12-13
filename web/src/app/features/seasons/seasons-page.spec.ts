@@ -118,4 +118,20 @@ describe('SeasonsPage', () => {
     expect(page.querySelector('ul')).toBeNull();
     expect(page.textContent).not.toContain('No seasons yet.');
   });
+
+    it('links back to the leagues page, even when the league does not exist', async () => {
+    // Arrange
+    const notFound = () =>
+      throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }));
+
+    // Act
+    const fixture = await renderPage({ getLeague: notFound }, { getSeasons: notFound });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const link = Array.from(page.querySelectorAll('a')).find(
+      (anchor) => anchor.textContent?.trim() === 'All leagues',
+    );
+    expect(link?.getAttribute('href')).toBe('/leagues');
+  });
 });
