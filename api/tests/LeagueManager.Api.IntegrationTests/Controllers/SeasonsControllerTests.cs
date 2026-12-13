@@ -270,6 +270,28 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
         Assert.Equal(createdSeason.LeagueId, season.LeagueId);
         Assert.Equal(createdSeason.Name, season.Name);
     }
+    [Fact]
+    public async Task GetSeasonById_ExistingSeason_Returns200WithSeason()
+    {
+        // Arrange
+        var league = await CreateLeagueAsync("Test League");
+        var season = await CreateSeasonAsync(league.Id, "Spring Season");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var actual = await response.Content.ReadFromJsonAsync<SeasonResponse>();
+        Assert.NotNull(actual);
+        Assert.Equal(season.Id, actual.Id);
+        Assert.Equal(season.LeagueId, actual.LeagueId);
+        Assert.Equal(season.Name, actual.Name);
+        Assert.Equal(season.StartDate, actual.StartDate);
+        Assert.Equal(season.EndDate, actual.EndDate);
+    }
 
     private async Task<LeagueResponse> CreateLeagueAsync(string name)
     {
