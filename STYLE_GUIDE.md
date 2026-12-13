@@ -1,6 +1,6 @@
 # League Manager Style Guide
 
-Version 1.3. "League Manager" is a placeholder name until the project has a real one.
+Version 1.4. "League Manager" is a placeholder name until the project has a real one.
 
 ## 1. About this guide
 
@@ -40,9 +40,10 @@ league-manager/
 ### How I use AI
 
 - AI tools (Copilot, Claude) can explain concepts, suggest code, review my code, and help me debug.
-- **I only commit code I can explain line by line.** If I can't explain a line, I look it up or ask until I can, or I don't commit it.
+- **Claude explains the code line by line.** I only commit code once I understand every line.
 - **I make the design decisions**: what the classes are, where the rules live, what gets tested.
-- **Business rules are test-first, and I write those tests myself.** The tests are where I prove I understand what the code should do.
+- **Business rules are test-first.** Claude writes the test code with explanations. I read it, run it, and commit it once I understand the test(s).
+- **Build log:** after every pull request, Claude updates the build journal in the project folder. The journal is split into chapters.
 - In interviews, I'm open about using AI tools, the same way I'd mention any other tool.
 
 ### Git
