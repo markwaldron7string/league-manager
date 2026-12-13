@@ -238,6 +238,38 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
         Assert.NotNull(problem);
         Assert.Contains(missingField, problem.Errors.Keys);
     }
+    [Fact]
+    public async Task CreateSeason_ValidRequest_ReturnsLocationOfNewSeason()
+    {
+        // Arrange
+        var league = await CreateLeagueAsync("Test League");
+        var request = new CreateSeasonRequest(
+            "Spring Season",
+            new DateOnly(2027, 3, 1),
+            new DateOnly(2027, 6, 30));
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{league.Id}/seasons",
+            request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+
+        var createdSeason = await response.Content.ReadFromJsonAsync<SeasonResponse>();
+        Assert.NotNull(createdSeason);
+
+        var getResponse = await _client.GetAsync(response.Headers.Location);
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+
+        var season = await getResponse.Content.ReadFromJsonAsync<SeasonResponse>();
+        Assert.NotNull(season);
+        Assert.Equal(createdSeason.Id, season.Id);
+        Assert.Equal(createdSeason.LeagueId, season.LeagueId);
+        Assert.Equal(createdSeason.Name, season.Name);
+    }
 
     private async Task<LeagueResponse> CreateLeagueAsync(string name)
     {
