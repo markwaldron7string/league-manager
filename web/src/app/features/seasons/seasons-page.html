@@ -2,6 +2,10 @@
   <h1>{{ currentLeague.name }}</h1>
 }
 
+@if (loadError(); as message) {
+    <p role="alert">{{ message }}</p>
+}
+
 @if (seasons(); as seasonList) {
   @if (seasonList.length === 0) {
     <p>No seasons yet.</p>

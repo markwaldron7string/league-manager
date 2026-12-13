@@ -4,6 +4,9 @@ import { Season } from './season';
 import { SeasonApi } from './season-api';
 import { League } from '../leagues/league';
 import { LeagueApi } from '../leagues/league-api';
+import { HttpErrorResponse } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
+import { problemDetail } from '../../shared/problem-detail';
 
 @Component({
   imports: [DatePipe],
@@ -19,9 +22,22 @@ export class SeasonsPage implements OnInit {
 
   protected readonly league = signal<League | undefined>(undefined);
   protected readonly seasons = signal<Season[] | undefined>(undefined);
+  protected readonly loadError = signal<string | undefined>(undefined);
 
   ngOnInit(): void {
-    this.leagueApi.getLeague(this.leagueId()).subscribe((league) => this.league.set(league));
-    this.seasonApi.getSeasons(this.leagueId()).subscribe((seasons) => this.seasons.set(seasons));
+    const leagueId = this.leagueId();
+
+    forkJoin({
+      league: this.leagueApi.getLeague(leagueId),
+      seasons: this.seasonApi.getSeasons(leagueId),
+    }).subscribe({
+      next: ({ league, seasons }) => {
+        this.league.set(league);
+        this.seasons.set(seasons);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.loadError.set(problemDetail(error) ?? 'The seasons could not be loaded.');
+      },
+    });
   }
 }
