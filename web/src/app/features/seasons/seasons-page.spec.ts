@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Season } from './season';
 import { SeasonApi } from './season-api';
 import { SeasonsPage } from './seasons-page';
 import { LeagueApi } from '../leagues/league-api';
+import { HttpErrorResponse } from '@angular/common/http';
 
 describe('SeasonsPage', () => {
   async function renderPage(fakeLeagueApi: Partial<LeagueApi>, fakeSeasonApi: Partial<SeasonApi>) {
@@ -71,5 +72,48 @@ describe('SeasonsPage', () => {
     const page: HTMLElement = fixture.nativeElement;
     expect(page.textContent).toContain('No seasons yet.');
     expect(page.querySelector('ul')).toBeNull();
+  });
+
+    it("shows the API's message and no list when the league doesn't exist", async () => {
+    // Arrange
+    const notFound = () =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 404,
+            statusText: 'Not Found',
+            error: { title: 'Not Found', status: 404, detail: 'League 5 was not found.' },
+          }),
+      );
+
+    // Act
+    const fixture = await renderPage({ getLeague: notFound }, { getSeasons: notFound });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const alert = page.querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe('League 5 was not found.');
+    expect(page.querySelector('h1')).toBeNull();
+    expect(page.querySelector('ul')).toBeNull();
+    expect(page.textContent).not.toContain('No seasons yet.');
+  });
+
+  it('shows an error message when the seasons cannot load', async () => {
+    // Arrange
+    const getSeasons = () =>
+      throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' }));
+
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const alert = page.querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe('The seasons could not be loaded.');
+    expect(page.querySelector('ul')).toBeNull();
+    expect(page.textContent).not.toContain('No seasons yet.');
   });
 });
