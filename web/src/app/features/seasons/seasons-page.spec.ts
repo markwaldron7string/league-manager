@@ -59,4 +59,17 @@ describe('SeasonsPage', () => {
     ]);
     expect(getSeasons).toHaveBeenCalledWith(5);
   });
+
+    it('shows "No seasons yet." when the league has no seasons', async () => {
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons: () => of([]) },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('No seasons yet.');
+    expect(page.querySelector('ul')).toBeNull();
+  });
 });
