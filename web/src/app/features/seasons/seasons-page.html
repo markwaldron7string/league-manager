@@ -1,3 +1,14 @@
 @if (league(); as currentLeague) {
   <h1>{{ currentLeague.name }}</h1>
 }
+
+@if (seasons(); as seasonList) {
+  <ul>
+    @for (season of seasonList; track season.id) {
+      <li>
+        {{ season.name }}: {{ season.startDate | date: 'mediumDate' }} to
+        {{ season.endDate | date: 'mediumDate' }}
+      </li>
+    }
+  </ul>
+}
