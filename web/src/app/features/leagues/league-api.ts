@@ -14,6 +14,10 @@ export class LeagueApi {
     return this.http.get<League[]>(this.baseUrl);
   }
 
+  getLeague(id: number): Observable<League> {
+    return this.http.get<League>(`${this.baseUrl}/${id}`);
+  }
+
   createLeague(request: CreateLeagueRequest): Observable<League> {
     return this.http.post<League>(this.baseUrl, request);
   }
