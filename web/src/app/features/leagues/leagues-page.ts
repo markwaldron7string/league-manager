@@ -1,10 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { notBlank } from '../../shared/not-blank';
 import {
-  AbstractControl,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
 
@@ -13,10 +12,6 @@ import { CreateLeagueRequest, League } from './league';
 import { LeagueApi } from './league-api';
 import { problemDetail } from '../../shared/problem-detail';
 import { RouterLink } from '@angular/router';
-
-function notBlank(control: AbstractControl<string>): ValidationErrors | null {
-  return control.value.trim().length === 0 ? { blank: true } : null;
-}
 
 @Component({
   selector: 'app-leagues-page',
