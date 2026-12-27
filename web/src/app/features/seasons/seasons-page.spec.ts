@@ -137,7 +137,7 @@ describe('SeasonsPage', () => {
     expect(link?.getAttribute('href')).toBe('/leagues');
   });
 
-    it('shows a form with a name, a start date, an end date, and a Create button', async () => {
+  it('shows a form with a name, a start date, an end date, and a Create button', async () => {
     // Act
     const fixture = await renderPage(
       { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
@@ -150,6 +150,56 @@ describe('SeasonsPage', () => {
     expect(findField(page, 'Start date').type).toBe('date');
     expect(findField(page, 'End date').type).toBe('date');
     expect(findButton(page, 'Create').type).toBe('submit');
+  });
+
+    it('creates a season, shows it in the list, and clears the form', async () => {
+    // Arrange
+    const createdSeason: Season = {
+      id: 12,
+      leagueId: 5,
+      name: 'Spring 2027',
+      startDate: '2027-03-01',
+      endDate: '2027-06-01',
+    };
+    const getSeasons = vi
+      .fn()
+      .mockReturnValueOnce(of([]))
+      .mockReturnValueOnce(of([createdSeason]));
+    const createSeason = vi.fn().mockReturnValue(of(createdSeason));
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons, createSeason },
+    );
+    const page: HTMLElement = fixture.nativeElement;
+
+    let reloadPrevented = false;
+    page.querySelector('form')?.addEventListener('submit', (event) => {
+      reloadPrevented = event.defaultPrevented;
+    });
+
+    // Act
+    typeInto(findField(page, 'Season name'), 'Spring 2027');
+    typeInto(findField(page, 'Start date'), '2027-03-01');
+    typeInto(findField(page, 'End date'), '2027-06-01');
+    findButton(page, 'Create').click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(createSeason).toHaveBeenCalledWith(5, {
+      name: 'Spring 2027',
+      startDate: '2027-03-01',
+      endDate: '2027-06-01',
+    });
+    expect(reloadPrevented).toBe(true);
+
+    const items = Array.from(page.querySelectorAll('li')).map((item) =>
+      item.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(items).toEqual(['Spring 2027: Mar 1, 2027 to Jun 1, 2027']);
+
+    expect(findField(page, 'Season name').value).toBe('');
+    expect(findField(page, 'Start date').value).toBe('');
+    expect(findField(page, 'End date').value).toBe('');
   });
 
   function findField(page: HTMLElement, labelText: string): HTMLInputElement {
@@ -166,6 +216,11 @@ describe('SeasonsPage', () => {
     }
 
     return field;
+  }
+
+  function typeInto(field: HTMLInputElement, value: string): void {
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
   }
 
   function findButton(page: HTMLElement, text: string): HTMLButtonElement {
