@@ -265,6 +265,33 @@ describe('SeasonsPage', () => {
     },
   );
 
+    it.each([
+    { problem: 'the same day as the start date', endDate: '2027-03-01' },
+    { problem: 'before the start date', endDate: '2027-02-28' },
+  ])('shows an error and sends no request when the end date is $problem', async ({ endDate }) => {
+    // Arrange
+    const createSeason = vi.fn().mockReturnValue(of({}));
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons: () => of([]), createSeason },
+    );
+    const page: HTMLElement = fixture.nativeElement;
+
+    // Act
+    typeInto(findField(page, 'Season name'), 'Spring 2027');
+    typeInto(findField(page, 'Start date'), '2027-03-01');
+    typeInto(findField(page, 'End date'), endDate);
+    findButton(page, 'Create').click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(createSeason).not.toHaveBeenCalled();
+    const messages = Array.from(page.querySelectorAll('form p')).map((paragraph) =>
+      paragraph.textContent?.trim(),
+    );
+    expect(messages).toEqual(['End date must be after the start date.']);
+  });
+
   function findField(page: HTMLElement, labelText: string): HTMLInputElement {
     const label = Array.from(page.querySelectorAll('label')).find(
       (candidate) => candidate.textContent?.trim() === labelText,
