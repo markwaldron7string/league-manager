@@ -152,7 +152,7 @@ describe('SeasonsPage', () => {
     expect(findButton(page, 'Create').type).toBe('submit');
   });
 
-    it('creates a season, shows it in the list, and clears the form', async () => {
+  it('creates a season, shows it in the list, and clears the form', async () => {
     // Arrange
     const createdSeason: Season = {
       id: 12,
@@ -201,6 +201,69 @@ describe('SeasonsPage', () => {
     expect(findField(page, 'Start date').value).toBe('');
     expect(findField(page, 'End date').value).toBe('');
   });
+
+  it.each([
+    {
+      problem: 'an empty name',
+      name: '',
+      startDate: '2027-03-01',
+      endDate: '2027-06-01',
+      message: 'Season name is required.',
+    },
+    {
+      problem: 'a name with only spaces',
+      name: '   ',
+      startDate: '2027-03-01',
+      endDate: '2027-06-01',
+      message: 'Season name is required.',
+    },
+    {
+      problem: 'a name over 100 characters',
+      name: 'a'.repeat(101),
+      startDate: '2027-03-01',
+      endDate: '2027-06-01',
+      message: 'Season name must be 100 characters or fewer.',
+    },
+    {
+      problem: 'a missing start date',
+      name: 'Spring 2027',
+      startDate: '',
+      endDate: '2027-06-01',
+      message: 'Start date is required.',
+    },
+    {
+      problem: 'a missing end date',
+      name: 'Spring 2027',
+      startDate: '2027-03-01',
+      endDate: '',
+      message: 'End date is required.',
+    },
+  ])(
+    'shows an error and sends no request for $problem',
+    async ({ name, startDate, endDate, message }) => {
+      // Arrange
+      const createSeason = vi.fn();
+      const fixture = await renderPage(
+        { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+        { getSeasons: () => of([]), createSeason },
+      );
+      const page: HTMLElement = fixture.nativeElement;
+
+      // Act
+      typeInto(findField(page, 'Season name'), name);
+      typeInto(findField(page, 'Start date'), startDate);
+      typeInto(findField(page, 'End date'), endDate);
+      findButton(page, 'Create').click();
+      await fixture.whenStable();
+
+      // Assert
+      const messages = Array.from(page.querySelectorAll('form p')).map((paragraph) =>
+        paragraph.textContent?.trim(),
+      );
+      expect(messages).toEqual([message]);
+      expect(createSeason).not.toHaveBeenCalled();
+    },
+  );
 
   function findField(page: HTMLElement, labelText: string): HTMLInputElement {
     const label = Array.from(page.querySelectorAll('label')).find(
