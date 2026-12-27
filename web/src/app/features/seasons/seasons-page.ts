@@ -1,5 +1,6 @@
 import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Season } from './season';
 import { SeasonApi } from './season-api';
 import { League } from '../leagues/league';
@@ -10,7 +11,7 @@ import { problemDetail } from '../../shared/problem-detail';
 import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   selector: 'app-seasons-page',
   styleUrl: './seasons-page.scss',
   templateUrl: './seasons-page.html',
@@ -24,6 +25,12 @@ export class SeasonsPage implements OnInit {
   protected readonly league = signal<League | undefined>(undefined);
   protected readonly seasons = signal<Season[] | undefined>(undefined);
   protected readonly loadError = signal<string | undefined>(undefined);
+
+  protected readonly form = new FormGroup({
+    name: new FormControl('', { nonNullable: true }),
+    startDate: new FormControl('', { nonNullable: true }),
+    endDate: new FormControl('', { nonNullable: true }),
+  });
 
   ngOnInit(): void {
     const leagueId = this.leagueId();
