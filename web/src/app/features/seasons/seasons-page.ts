@@ -1,7 +1,7 @@
 import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Season } from './season';
+import { CreateSeasonRequest, Season } from './season';
 import { SeasonApi } from './season-api';
 import { League } from '../leagues/league';
 import { LeagueApi } from '../leagues/league-api';
@@ -33,7 +33,21 @@ export class SeasonsPage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadPage();
+  }
+
+  protected createSeason(): void {
+    const request: CreateSeasonRequest = this.form.getRawValue();
+
+    this.seasonApi.createSeason(this.leagueId(), request).subscribe(() => {
+      this.form.reset();
+      this.loadPage();
+    });
+  }
+
+  private loadPage(): void {
     const leagueId = this.leagueId();
+    this.loadError.set(undefined);
 
     forkJoin({
       league: this.leagueApi.getLeague(leagueId),
