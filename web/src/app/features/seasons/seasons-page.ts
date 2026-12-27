@@ -1,6 +1,13 @@
 import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { 
+  AbstractControl,
+  FormControl, 
+  FormGroup, 
+  ReactiveFormsModule, 
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { notBlank } from '../../shared/not-blank';
 import { CreateSeasonRequest, Season } from './season';
 import { SeasonApi } from './season-api';
@@ -10,6 +17,18 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { problemDetail } from '../../shared/problem-detail';
 import { RouterLink } from '@angular/router';
+
+function endAfterStart(
+  form: AbstractControl<Partial<CreateSeasonRequest>>,
+): ValidationErrors | null {
+  const { startDate, endDate } = form.value;
+
+  if (!startDate || !endDate) {
+    return null;
+  }
+
+  return endDate <= startDate ? { endNotAfterStart: true } : null;
+}
 
 @Component({
   imports: [DatePipe, ReactiveFormsModule, RouterLink],
@@ -34,7 +53,7 @@ export class SeasonsPage implements OnInit {
     }),
     startDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     endDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-  });
+  }, { validators: [endAfterStart] });
 
   ngOnInit(): void {
     this.loadPage();
