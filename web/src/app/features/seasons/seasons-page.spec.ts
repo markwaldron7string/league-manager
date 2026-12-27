@@ -152,6 +152,40 @@ describe('SeasonsPage', () => {
     expect(findButton(page, 'Create').type).toBe('submit');
   });
 
+  it('shows the message from the API and keeps the form when the name is already taken', async () => {
+    // Arrange
+    const detail = 'A season named "Spring 2027" already exists in league 5.';
+    const createSeason = vi.fn().mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            statusText: 'Conflict',
+            error: { title: 'Conflict', status: 409, detail },
+          }),
+      ),
+    );
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons: () => of([]), createSeason },
+    );
+    const page: HTMLElement = fixture.nativeElement;
+
+    // Act
+    typeInto(findField(page, 'Season name'), 'Spring 2027');
+    typeInto(findField(page, 'Start date'), '2027-03-01');
+    typeInto(findField(page, 'End date'), '2027-06-01');
+    findButton(page, 'Create').click();
+    await fixture.whenStable();
+
+    // Assert
+    const alert = page.querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe(detail);
+    expect(findField(page, 'Season name').value).toBe('Spring 2027');
+    expect(findField(page, 'Start date').value).toBe('2027-03-01');
+    expect(findField(page, 'End date').value).toBe('2027-06-01');
+  });
+
   it('creates a season, shows it in the list, and clears the form', async () => {
     // Arrange
     const createdSeason: Season = {
@@ -265,7 +299,7 @@ describe('SeasonsPage', () => {
     },
   );
 
-    it.each([
+  it.each([
     { problem: 'the same day as the start date', endDate: '2027-03-01' },
     { problem: 'before the start date', endDate: '2027-02-28' },
   ])('shows an error and sends no request when the end date is $problem', async ({ endDate }) => {
