@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Season } from './season';
+import { CreateSeasonRequest, Season } from './season';
 
 @Injectable({ providedIn: 'root' })
 export class SeasonApi {
@@ -12,5 +12,8 @@ export class SeasonApi {
 
   getSeasons(leagueId: number): Observable<Season[]> {
     return this.http.get<Season[]>(`${this.leaguesUrl}/${leagueId}/seasons`);
+  }
+    createSeason(leagueId: number, request: CreateSeasonRequest): Observable<Season> {
+    return this.http.post<Season>(`${this.leaguesUrl}/${leagueId}/seasons`, request);
   }
 }
