@@ -45,6 +45,7 @@ export class SeasonsPage implements OnInit {
   protected readonly league = signal<League | undefined>(undefined);
   protected readonly seasons = signal<Season[] | undefined>(undefined);
   protected readonly loadError = signal<string | undefined>(undefined);
+  protected readonly createError = signal<string | undefined>(undefined);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { 
@@ -59,16 +60,24 @@ export class SeasonsPage implements OnInit {
     this.loadPage();
   }
 
-  protected createSeason(): void {
+    protected createSeason(): void {
+    this.createError.set(undefined);
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
+
     const request: CreateSeasonRequest = this.form.getRawValue();
 
-    this.seasonApi.createSeason(this.leagueId(), request).subscribe(() => {
-      this.form.reset();
-      this.loadPage();
+    this.seasonApi.createSeason(this.leagueId(), request).subscribe({
+      next: () => {
+        this.form.reset();
+        this.loadPage();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.createError.set(problemDetail(error) ?? 'The season could not be created.');
+      },
     });
   }
 
