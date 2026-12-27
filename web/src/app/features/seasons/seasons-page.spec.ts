@@ -98,6 +98,7 @@ describe('SeasonsPage', () => {
     expect(page.querySelector('h1')).toBeNull();
     expect(page.querySelector('ul')).toBeNull();
     expect(page.textContent).not.toContain('No seasons yet.');
+    expect(page.querySelector('form')).toBeNull();
   });
 
   it('shows an error message when the seasons cannot load', async () => {
@@ -117,9 +118,10 @@ describe('SeasonsPage', () => {
     expect(alert?.textContent?.trim()).toBe('The seasons could not be loaded.');
     expect(page.querySelector('ul')).toBeNull();
     expect(page.textContent).not.toContain('No seasons yet.');
+    expect(page.querySelector('form')).toBeNull();
   });
 
-    it('links back to the leagues page, even when the league does not exist', async () => {
+  it('links back to the leagues page, even when the league does not exist', async () => {
     // Arrange
     const notFound = () =>
       throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }));
@@ -134,4 +136,46 @@ describe('SeasonsPage', () => {
     );
     expect(link?.getAttribute('href')).toBe('/leagues');
   });
+
+    it('shows a form with a name, a start date, an end date, and a Create button', async () => {
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons: () => of([]) },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(findField(page, 'Season name').type).toBe('text');
+    expect(findField(page, 'Start date').type).toBe('date');
+    expect(findField(page, 'End date').type).toBe('date');
+    expect(findButton(page, 'Create').type).toBe('submit');
+  });
+
+  function findField(page: HTMLElement, labelText: string): HTMLInputElement {
+    const label = Array.from(page.querySelectorAll('label')).find(
+      (candidate) => candidate.textContent?.trim() === labelText,
+    );
+    if (!label) {
+      throw new Error(`The "${labelText}" label was not found.`);
+    }
+
+    const field = page.querySelector<HTMLInputElement>(`#${label.htmlFor}`);
+    if (!field) {
+      throw new Error(`The "${labelText}" field was not found.`);
+    }
+
+    return field;
+  }
+
+  function findButton(page: HTMLElement, text: string): HTMLButtonElement {
+    const button = Array.from(page.querySelectorAll('button')).find(
+      (candidate) => candidate.textContent?.trim() === text,
+    );
+    if (!button) {
+      throw new Error(`The "${text}" button was not found.`);
+    }
+
+    return button;
+  }
 });
