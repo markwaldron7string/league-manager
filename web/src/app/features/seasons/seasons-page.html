@@ -6,19 +6,31 @@
   <form [formGroup]="form" (ngSubmit)="createSeason()">
     <label for="season-name">Season name</label>
     <input id="season-name" type="text" formControlName="name" />
-
+    @if (form.controls.name.touched && form.controls.name.errors; as errors) {
+      <p>
+        @if (errors['blank']) {
+          Season name is required.
+        } @else if (errors['maxlength']) {
+          Season name must be 100 characters or fewer.
+        }
+      </p>
+    }
     <label for="season-start-date">Start date</label>
     <input id="season-start-date" type="date" formControlName="startDate" />
-
+    @if (form.controls.startDate.touched && form.controls.startDate.errors) {
+      <p>Start date is required.</p>
+    }
     <label for="season-end-date">End date</label>
     <input id="season-end-date" type="date" formControlName="endDate" />
-
+    @if (form.controls.endDate.touched && form.controls.endDate.errors) {
+      <p>End date is required.</p>
+    }
     <button type="submit">Create</button>
   </form>
 }
 
 @if (loadError(); as message) {
-    <p role="alert">{{ message }}</p>
+  <p role="alert">{{ message }}</p>
 }
 
 @if (seasons(); as seasonList) {

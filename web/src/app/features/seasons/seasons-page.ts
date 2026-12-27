@@ -1,6 +1,7 @@
 import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { notBlank } from '../../shared/not-blank';
 import { CreateSeasonRequest, Season } from './season';
 import { SeasonApi } from './season-api';
 import { League } from '../leagues/league';
@@ -27,9 +28,12 @@ export class SeasonsPage implements OnInit {
   protected readonly loadError = signal<string | undefined>(undefined);
 
   protected readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true }),
-    startDate: new FormControl('', { nonNullable: true }),
-    endDate: new FormControl('', { nonNullable: true }),
+    name: new FormControl('', { 
+      nonNullable: true,
+      validators: [notBlank, Validators.maxLength(100)],
+    }),
+    startDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    endDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
   ngOnInit(): void {
@@ -37,6 +41,10 @@ export class SeasonsPage implements OnInit {
   }
 
   protected createSeason(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const request: CreateSeasonRequest = this.form.getRawValue();
 
     this.seasonApi.createSeason(this.leagueId(), request).subscribe(() => {
