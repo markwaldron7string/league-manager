@@ -46,3 +46,7 @@ main li {
 main a {
   color: var(--mat-sys-primary);
 }
+
+input[type='date'].mat-mdc-input-element::-webkit-calendar-picker-indicator {
+  display: block;
+}

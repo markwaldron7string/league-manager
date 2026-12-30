@@ -234,6 +234,7 @@ describe('SeasonsPage', () => {
     expect(findField(page, 'Season name').value).toBe('');
     expect(findField(page, 'Start date').value).toBe('');
     expect(findField(page, 'End date').value).toBe('');
+    expect(page.querySelector('mat-error')).toBeNull();
   });
 
   it.each([
@@ -291,8 +292,8 @@ describe('SeasonsPage', () => {
       await fixture.whenStable();
 
       // Assert
-      const messages = Array.from(page.querySelectorAll('form p')).map((paragraph) =>
-        paragraph.textContent?.trim(),
+      const messages = Array.from(page.querySelectorAll('mat-error')).map((error) =>
+        error.textContent?.trim(),
       );
       expect(messages).toEqual([message]);
       expect(createSeason).not.toHaveBeenCalled();
@@ -320,8 +321,8 @@ describe('SeasonsPage', () => {
 
     // Assert
     expect(createSeason).not.toHaveBeenCalled();
-    const messages = Array.from(page.querySelectorAll('form p')).map((paragraph) =>
-      paragraph.textContent?.trim(),
+    const messages = Array.from(page.querySelectorAll('mat-error')).map((error) =>
+      error.textContent?.trim(),
     );
     expect(messages).toEqual(['End date must be after the start date.']);
   });
