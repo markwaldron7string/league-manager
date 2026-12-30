@@ -113,6 +113,7 @@ describe('LeaguesPage', () => {
     const names = Array.from(page.querySelectorAll('li')).map((item) => item.textContent?.trim());
     expect(names).toEqual(['Cedar League']);
     expect(nameField.value).toBe('');
+    expect(page.querySelector('mat-error')).toBeNull();
   });
 
   it.each([
