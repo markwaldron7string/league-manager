@@ -50,3 +50,7 @@ main a {
 input[type='date'].mat-mdc-input-element::-webkit-calendar-picker-indicator {
   display: block;
 }
+
+[role='alert'] {
+  color: var(--mat-sys-error);
+}
