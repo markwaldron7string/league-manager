@@ -3,9 +3,14 @@ import { notBlank } from '../../shared/not-blank';
 import {
   FormControl,
   FormGroup,
+  FormGroupDirective,
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+
+import { MatButton } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 
 import { HttpErrorResponse } from '@angular/common/http';
 import { CreateLeagueRequest, League } from './league';
@@ -15,7 +20,7 @@ import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-leagues-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [MatButton, MatFormFieldModule, MatInputModule, ReactiveFormsModule, RouterLink],
   templateUrl: './leagues-page.html',
   styleUrl: './leagues-page.scss',
 })
@@ -39,7 +44,7 @@ export class LeaguesPage implements OnInit {
     this.loadLeagues();
   }
 
-  protected createLeague(): void {
+  protected createLeague(formDirective: FormGroupDirective): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -50,7 +55,7 @@ export class LeaguesPage implements OnInit {
 
     this.leagueApi.createLeague(request).subscribe({
       next: () => {
-        this.form.reset();
+        formDirective.resetForm();
         this.loadLeagues();
       },
       error: (error: HttpErrorResponse) => {

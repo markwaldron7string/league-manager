@@ -22,3 +22,12 @@ body {
   margin: 0;
   height: 100%;
 }
+
+form {
+  display: grid;
+  gap: 8px;
+}
+
+form button {
+  justify-self: start;
+}
