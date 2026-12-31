@@ -3,32 +3,40 @@
 @if (league(); as currentLeague) {
   <h1>{{ currentLeague.name }}</h1>
 
-  <form [formGroup]="form" (ngSubmit)="createSeason()">
-    <label for="season-name">Season name</label>
-    <input id="season-name" type="text" formControlName="name" />
-    @if (form.controls.name.touched && form.controls.name.errors; as errors) {
-      <p>
-        @if (errors['blank']) {
+  <form [formGroup]="form" #formDirective="ngForm" (ngSubmit)="createSeason(formDirective)">
+    <mat-form-field>
+      <mat-label>Season name</mat-label>
+      <input matInput type="text" formControlName="name" />
+      <mat-error>
+        @if (form.controls.name.hasError('blank')) {
           Season name is required.
-        } @else if (errors['maxlength']) {
+        } @else if (form.controls.name.hasError('maxlength')) {
           Season name must be 100 characters or fewer.
         }
-      </p>
-    }
-    <label for="season-start-date">Start date</label>
-    <input id="season-start-date" type="date" formControlName="startDate" />
-    @if (form.controls.startDate.touched && form.controls.startDate.errors) {
-      <p>Start date is required.</p>
-    }
-    <label for="season-end-date">End date</label>
-    <input id="season-end-date" type="date" formControlName="endDate" />
-    @if (form.controls.endDate.touched && form.controls.endDate.errors) {
-      <p>End date is required.</p>
-    }
-    @if (form.controls.endDate.touched && form.hasError('endNotAfterStart')) {
-      <p>End date must be after the start date.</p>
-    }
-    <button type="submit">Create</button>
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field hideRequiredMarker>
+      <mat-label>Start date</mat-label>
+      <input matInput type="date" formControlName="startDate" />
+      <mat-error>Start date is required.</mat-error>
+    </mat-form-field>
+    <mat-form-field hideRequiredMarker>
+      <mat-label>End date</mat-label>
+      <input
+        matInput
+        type="date"
+        formControlName="endDate"
+        [errorStateMatcher]="endDateErrorMatcher"
+      />
+      <mat-error>
+        @if (form.controls.endDate.hasError('required')) {
+          End date is required.
+        } @else {
+          End date must be after the start date.
+        }
+      </mat-error>
+    </mat-form-field>
+    <button matButton="filled" type="submit">Create</button>
     @if (createError(); as message) {
       <p role="alert">{{ message }}</p>
     }

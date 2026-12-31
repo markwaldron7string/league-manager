@@ -3,7 +3,8 @@ import { DatePipe } from '@angular/common';
 import { 
   AbstractControl,
   FormControl, 
-  FormGroup, 
+  FormGroup,
+  FormGroupDirective,
   ReactiveFormsModule, 
   ValidationErrors,
   Validators,
@@ -14,6 +15,10 @@ import { SeasonApi } from './season-api';
 import { League } from '../leagues/league';
 import { LeagueApi } from '../leagues/league-api';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MatButton } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { forkJoin } from 'rxjs';
 import { problemDetail } from '../../shared/problem-detail';
 import { RouterLink } from '@angular/router';
@@ -30,8 +35,23 @@ function endAfterStart(
   return endDate <= startDate ? { endNotAfterStart: true } : null;
 }
 
+const endDateErrorMatcher: ErrorStateMatcher = {
+  isErrorState(control, form) {
+    const hasError = control?.invalid || form?.hasError('endNotAfterStart');
+    const shouldShow = control?.touched || form?.submitted;
+    return !!(hasError && shouldShow);
+  },
+};
+
 @Component({
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [
+    DatePipe,
+    MatButton,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   selector: 'app-seasons-page',
   styleUrl: './seasons-page.scss',
   templateUrl: './seasons-page.html',
@@ -56,11 +76,13 @@ export class SeasonsPage implements OnInit {
     endDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   }, { validators: [endAfterStart] });
 
+  protected readonly endDateErrorMatcher = endDateErrorMatcher;
+
   ngOnInit(): void {
     this.loadPage();
   }
 
-    protected createSeason(): void {
+  protected createSeason(formDirective: FormGroupDirective): void {
     this.createError.set(undefined);
 
     if (this.form.invalid) {
@@ -72,7 +94,7 @@ export class SeasonsPage implements OnInit {
 
     this.seasonApi.createSeason(this.leagueId(), request).subscribe({
       next: () => {
-        this.form.reset();
+        formDirective.resetForm();
         this.loadPage();
       },
       error: (error: HttpErrorResponse) => {

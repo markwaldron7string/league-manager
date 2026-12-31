@@ -1,6 +1,6 @@
 # League Manager Style Guide
 
-Version 1.5. "League Manager" is a placeholder name until the project has a real one.
+Version 1.6. "League Manager" is a placeholder name until the project has a real one.
 
 ## 1. About this guide
 
@@ -335,6 +335,16 @@ Requests flow one way: **Component → Service → API**
 - Use the built-in control flow (`@if`, `@for` with `track`)
 - Forms use Reactive Forms, with the same rules as the API's DTOs (like max length 100)
 
+#### Styling
+
+- Angular Material for form fields, buttons, and the toolbar. The theme is set once, in `styles.scss`.
+- Colors come from the theme's variables (like `var(--mat-sys-primary)`), never typed in as hex codes
+- Restyle a Material component with its `overrides` mixin, not by targeting its inner CSS classes. The one exception so far is the date input's calendar icon.
+- Styles every page shares (forms, lists, links) go in `styles.scss`. Styles for one component go in its own `.scss` file.
+- Lists of items use plain `ul` and `li`
+- Dates use the browser's date input, so they stay `YYYY-MM-DD` text
+- Clear a form after a create with `formDirective.resetForm()`, not `form.reset()`, so no error shows on the empty form
+
 #### Errors
 
 - API errors come back as ProblemDetails. Show the `detail` message to the user when there is one, and a general message when there isn't.
@@ -342,10 +352,10 @@ Requests flow one way: **Component → Service → API**
 #### Testing
 
 - Vitest, run through `ng test`
-- Every acceptance criterion gets at least one test
+- Every acceptance criterion gets at least one test. Layout is the exception (centering, spacing, phone width): Vitest's jsdom doesn't lay out pages, so those are checked by hand before the PR.
 - Tests run in the `America/New_York` time zone, set in the `test` script in `package.json`, so date bugs that hide in UTC (like on CI) still fail
 - Tests never call the real API. Services are tested with `HttpTestingController`, and components get a fake service.
-- Tests find elements by what the user sees (text, labels, buttons), not by CSS classes
+- Tests find elements by what the user sees (text, labels, buttons), not by CSS classes. Field errors are found by Material's `mat-error` element.
 - `describe` names the thing being tested; `it` describes the behavior in plain words
   Example: `it('shows "No leagues yet." when there are no leagues')`
 
