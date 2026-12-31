@@ -53,4 +53,17 @@ The site runs at `http://localhost:4200`.
 ### Running the tests
 
 - API: `dotnet test` from `api/` (Docker must be running)
-- Angular: `npm test` from `web/`
+- Angular: `npm test -- --watch=false` from `web/`. Plain `npm test` keeps running and retests when a file changes.
+
+### Working on the Angular app
+
+From `web/`:
+
+- Build for production: `npm run build`. The output goes in `web/dist/`.
+- Create a component: `npx ng generate component features/<feature>/<name> --flat`
+
+More commands are in the [Angular CLI docs](https://angular.dev/tools/cli).
+
+## Conventions
+
+How code is written, tested, and merged in this repo is in the [style guide](STYLE_GUIDE.md).
