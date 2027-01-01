@@ -1,0 +1,85 @@
+using LeagueManager.Api.Data;
+using LeagueManager.Api.Dtos;
+using LeagueManager.Api.Exceptions;
+using LeagueManager.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace LeagueManager.Api.Services;
+
+public class DivisionService : IDivisionService
+{
+    private readonly LeagueManagerDbContext _db;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<DivisionService> _logger;
+
+    public DivisionService(
+        LeagueManagerDbContext db,
+        TimeProvider timeProvider,
+        ILogger<DivisionService> logger)
+    {
+        _db = db;
+        _timeProvider = timeProvider;
+        _logger = logger;
+    }
+
+    public async Task<DivisionResponse> CreateDivisionAsync(
+        int leagueId,
+        int seasonId,
+        CreateDivisionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var leagueExists = await _db.Leagues
+            .AnyAsync(league => league.Id == leagueId, cancellationToken);
+
+        if (!leagueExists)
+        {
+            throw new NotFoundException($"League {leagueId} was not found.");
+        }
+
+        var seasonExists = await _db.Seasons
+            .AnyAsync(
+                season => season.Id == seasonId && season.LeagueId == leagueId,
+                cancellationToken);
+
+        if (!seasonExists)
+        {
+            throw new NotFoundException($"Season {seasonId} was not found in league {leagueId}.");
+        }
+
+        var name = request.Name.Trim();
+
+        var nameTaken = await _db.Divisions
+            .AnyAsync(
+                division => division.SeasonId == seasonId && division.Name == name,
+                cancellationToken);
+
+        if (nameTaken)
+        {
+            throw new ConflictException(
+                $"A division named \"{name}\" already exists in season {seasonId}.");
+        }
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var division = new Division
+        {
+            SeasonId = seasonId,
+            Name = name,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        _db.Divisions.Add(division);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Created division {DivisionId} in season {SeasonId}",
+            division.Id,
+            seasonId);
+
+        return new DivisionResponse(
+            division.Id,
+            division.SeasonId,
+            division.Name);
+    }
+}
