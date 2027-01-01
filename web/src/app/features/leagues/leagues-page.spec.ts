@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
+import { findButton } from '../../shared/testing/page-helpers';
 import { League } from './league';
 import { LeagueApi } from './league-api';
 import { LeaguesPage } from './leagues-page';
@@ -21,18 +22,6 @@ describe('LeaguesPage', () => {
     await fixture.whenStable();
 
     return fixture;
-  }
-
-  function findButton(page: HTMLElement, text: string): HTMLButtonElement {
-    const button = Array.from(page.querySelectorAll('button')).find(
-      (item) => item.textContent?.trim() === text,
-    );
-
-    if (!button) {
-      throw new Error(`No button with the text "${text}" was found.`);
-    }
-
-    return button;
   }
 
   it('shows every league name in the order the API sends them', async () => {

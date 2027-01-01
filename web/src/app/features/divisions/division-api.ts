@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Division, DivisionSort } from './division';
+import { CreateDivisionRequest, Division, DivisionSort } from './division';
 
 @Injectable({ providedIn: 'root' })
 export class DivisionApi {
@@ -14,6 +14,17 @@ export class DivisionApi {
     return this.http.get<Division[]>(
       `${this.leaguesUrl}/${leagueId}/seasons/${seasonId}/divisions`,
       { params: { sort } },
+    );
+  }
+
+  createDivision(
+    leagueId: number,
+    seasonId: number,
+    request: CreateDivisionRequest,
+  ): Observable<Division> {
+    return this.http.post<Division>(
+      `${this.leaguesUrl}/${leagueId}/seasons/${seasonId}/divisions`,
+      request,
     );
   }
 }

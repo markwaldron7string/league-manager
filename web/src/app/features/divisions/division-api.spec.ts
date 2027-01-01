@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
-import { Division } from './division';
+import { CreateDivisionRequest, Division } from './division';
 import { DivisionApi } from './division-api';
 
 describe('DivisionApi', () => {
@@ -41,5 +41,24 @@ describe('DivisionApi', () => {
     // Assert
     expect(request.request.method).toBe('GET');
     expect(result).toEqual(divisions);
+  });
+
+  it('posts a new division to the season and returns the created division', () => {
+    // Arrange
+    const newDivision: CreateDivisionRequest = { name: 'U9' };
+    const createdDivision: Division = { id: 12, seasonId: 8, name: 'U9' };
+    let result: Division | undefined;
+
+    // Act
+    api.createDivision(5, 8, newDivision).subscribe((response) => (result = response));
+    const request = httpTesting.expectOne(
+      `${environment.apiBaseUrl}/api/v1/leagues/5/seasons/8/divisions`,
+    );
+    request.flush(createdDivision, { status: 201, statusText: 'Created' });
+
+    // Assert
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ name: 'U9' });
+    expect(result).toEqual(createdDivision);
   });
 });

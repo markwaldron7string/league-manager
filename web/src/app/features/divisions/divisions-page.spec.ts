@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 
+import { findButton, findField, typeInto } from '../../shared/testing/page-helpers';
 import { Season } from '../seasons/season';
 import { SeasonApi } from '../seasons/season-api';
 import { Division, DivisionSort } from './division';
@@ -172,6 +173,7 @@ describe('DivisionsPage', () => {
     expect(alertText(page)).toBe('Season 8 was not found in league 5.');
     expect(page.querySelector('h1')).toBeNull();
     expect(page.querySelector('select')).toBeNull();
+    expect(page.querySelector('form')).toBeNull();
     expect(page.querySelector('ul')).toBeNull();
     expect(page.textContent).not.toContain('No divisions yet.');
   });
@@ -188,6 +190,7 @@ describe('DivisionsPage', () => {
     expect(alertText(page)).toBe('The divisions could not be loaded.');
     expect(page.querySelector('ul')).toBeNull();
     expect(page.textContent).not.toContain('No divisions yet.');
+    expect(page.querySelector('form')).toBeNull();
   });
 
   it('replaces the list with an error when a new sort fails, and recovers on the next one', async () => {
@@ -225,6 +228,116 @@ describe('DivisionsPage', () => {
       (anchor) => anchor.textContent?.trim() === 'All seasons',
     );
     expect(link?.getAttribute('href')).toBe('/leagues/5');
+  });
+
+  it('shows a form with a division name and a Create button', async () => {
+    // Act
+    const fixture = await renderPage(
+      { getSeason: () => of(season) },
+      { getDivisions: () => of([]) },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(findField(page, 'Division name').type).toBe('text');
+    expect(findButton(page, 'Create').type).toBe('submit');
+  });
+
+  it('creates a division, keeps the chosen sort, and clears the form', async () => {
+    // Arrange
+    const u10: Division = { id: 1, seasonId: 8, name: 'U10' };
+    const u8: Division = { id: 2, seasonId: 8, name: 'U8' };
+    const u12: Division = { id: 3, seasonId: 8, name: 'U12' };
+    const getDivisions = vi
+      .fn()
+      .mockReturnValueOnce(of([u10, u8]))
+      .mockReturnValueOnce(of([u10, u8]))
+      .mockReturnValueOnce(of([u10, u12, u8]));
+    const createDivision = vi.fn().mockReturnValue(of(u12));
+    const fixture = await renderPage(
+      { getSeason: () => of(season) },
+      { getDivisions, createDivision },
+    );
+    const page: HTMLElement = fixture.nativeElement;
+    pickSort(page, 'Name A to Z');
+    await fixture.whenStable();
+
+    let reloadPrevented = false;
+    page.querySelector('form')?.addEventListener('submit', (event) => {
+      reloadPrevented = event.defaultPrevented;
+    });
+
+    // Act
+    typeInto(findField(page, 'Division name'), 'U12');
+    findButton(page, 'Create').click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(createDivision).toHaveBeenCalledWith(5, 8, { name: 'U12' });
+    expect(reloadPrevented).toBe(true);
+
+    expect(getDivisions).toHaveBeenCalledTimes(3);
+    expect(getDivisions).toHaveBeenLastCalledWith(5, 8, 'nameAsc');
+    expect(findSortSelect(page).selectedOptions[0].text.trim()).toBe('Name A to Z');
+    expect(listedNames(page)).toEqual(['U10', 'U12', 'U8']);
+
+    expect(findField(page, 'Division name').value).toBe('');
+    expect(page.querySelector('mat-error')).toBeNull();
+  });
+
+  it.each([
+    { problem: 'an empty name', name: '', message: 'Division name is required.' },
+    { problem: 'a name with only spaces', name: '   ', message: 'Division name is required.' },
+    {
+      problem: 'a name over 100 characters',
+      name: 'a'.repeat(101),
+      message: 'Division name must be 100 characters or fewer.',
+    },
+  ])('shows an error and sends no request for $problem', async ({ name, message }) => {
+    // Arrange
+    const createDivision = vi.fn();
+    const fixture = await renderPage(
+      { getSeason: () => of(season) },
+      { getDivisions: () => of([]), createDivision },
+    );
+    const page: HTMLElement = fixture.nativeElement;
+
+    // Act
+    typeInto(findField(page, 'Division name'), name);
+    findButton(page, 'Create').click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(page.querySelector('mat-error')?.textContent?.trim()).toBe(message);
+    expect(createDivision).not.toHaveBeenCalled();
+  });
+
+  it('shows the message from the API and keeps the form when the name is already taken', async () => {
+    // Arrange
+    const detail = 'A division named "U8" already exists in season 8.';
+    const createDivision = () =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            statusText: 'Conflict',
+            error: { title: 'Conflict', status: 409, detail },
+          }),
+      );
+    const fixture = await renderPage(
+      { getSeason: () => of(season) },
+      { getDivisions: () => of([]), createDivision },
+    );
+    const page: HTMLElement = fixture.nativeElement;
+
+    // Act
+    typeInto(findField(page, 'Division name'), 'U8');
+    findButton(page, 'Create').click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(alertText(page)).toBe(detail);
+    expect(findField(page, 'Division name').value).toBe('U8');
   });
 });
 

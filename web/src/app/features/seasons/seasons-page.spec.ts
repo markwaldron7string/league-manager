@@ -4,6 +4,7 @@ import { Season } from './season';
 import { SeasonApi } from './season-api';
 import { SeasonsPage } from './seasons-page';
 import { LeagueApi } from '../leagues/league-api';
+import { findButton, findField, typeInto } from '../../shared/testing/page-helpers';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 
@@ -349,36 +350,4 @@ describe('SeasonsPage', () => {
     );
     expect(messages).toEqual(['End date must be after the start date.']);
   });
-
-  function findField(page: HTMLElement, labelText: string): HTMLInputElement {
-    const label = Array.from(page.querySelectorAll('label')).find(
-      (candidate) => candidate.textContent?.trim() === labelText,
-    );
-    if (!label) {
-      throw new Error(`The "${labelText}" label was not found.`);
-    }
-
-    const field = page.querySelector<HTMLInputElement>(`#${label.htmlFor}`);
-    if (!field) {
-      throw new Error(`The "${labelText}" field was not found.`);
-    }
-
-    return field;
-  }
-
-  function typeInto(field: HTMLInputElement, value: string): void {
-    field.value = value;
-    field.dispatchEvent(new Event('input'));
-  }
-
-  function findButton(page: HTMLElement, text: string): HTMLButtonElement {
-    const button = Array.from(page.querySelectorAll('button')).find(
-      (candidate) => candidate.textContent?.trim() === text,
-    );
-    if (!button) {
-      throw new Error(`The "${text}" button was not found.`);
-    }
-
-    return button;
-  }
 });
