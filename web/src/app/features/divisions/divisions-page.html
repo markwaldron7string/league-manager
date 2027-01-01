@@ -3,6 +3,24 @@
 @if (season(); as currentSeason) {
   <h1>{{ currentSeason.name }}</h1>
 
+  <form [formGroup]="form" #formDirective="ngForm" (ngSubmit)="createDivision(formDirective)">
+    <mat-form-field>
+      <mat-label>Division name</mat-label>
+      <input matInput type="text" formControlName="name" />
+      <mat-error>
+        @if (form.controls.name.hasError('blank')) {
+          Division name is required.
+        } @else if (form.controls.name.hasError('maxlength')) {
+          Division name must be 100 characters or fewer.
+        }
+      </mat-error>
+    </mat-form-field>
+    <button matButton="filled" type="submit">Create</button>
+    @if (createError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+  </form>
+
   <mat-form-field>
     <mat-label>Sort by</mat-label>
     <select matNativeControl [formControl]="sort">

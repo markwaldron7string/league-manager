@@ -1,19 +1,27 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  FormGroupDirective,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { MatButton } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { forkJoin, Subscription } from 'rxjs';
 
+import { notBlank } from '../../shared/not-blank';
 import { problemDetail } from '../../shared/problem-detail';
 import { Season } from '../seasons/season';
 import { SeasonApi } from '../seasons/season-api';
-import { Division, DivisionSort } from './division';
+import { CreateDivisionRequest, Division, DivisionSort } from './division';
 import { DivisionApi } from './division-api';
 
 @Component({
-  imports: [MatFormFieldModule, MatInputModule, ReactiveFormsModule, RouterLink],
+  imports: [MatButton, MatFormFieldModule, MatInputModule, ReactiveFormsModule, RouterLink],
   selector: 'app-divisions-page',
   styleUrl: './divisions-page.scss',
   templateUrl: './divisions-page.html',
@@ -28,6 +36,14 @@ export class DivisionsPage implements OnInit {
   protected readonly season = signal<Season | undefined>(undefined);
   protected readonly divisions = signal<Division[] | undefined>(undefined);
   protected readonly loadError = signal<string | undefined>(undefined);
+  protected readonly createError = signal<string | undefined>(undefined);
+
+  protected readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [notBlank, Validators.maxLength(100)],
+    }),
+  });
 
   protected readonly sortOptions: { value: DivisionSort; label: string }[] = [
     { value: 'oldest', label: 'Oldest first' },
@@ -42,6 +58,27 @@ export class DivisionsPage implements OnInit {
   ngOnInit(): void {
     this.loadPage();
     this.sort.valueChanges.subscribe(() => this.loadPage());
+  }
+
+  protected createDivision(formDirective: FormGroupDirective): void {
+    this.createError.set(undefined);
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const request: CreateDivisionRequest = this.form.getRawValue();
+
+    this.divisionApi.createDivision(this.leagueId(), this.seasonId(), request).subscribe({
+      next: () => {
+        formDirective.resetForm();
+        this.loadPage();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.createError.set(problemDetail(error) ?? 'The division could not be created.');
+      },
+    });
   }
 
   private loadPage(): void {
