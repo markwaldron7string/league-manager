@@ -54,7 +54,9 @@
     <ul>
       @for (season of seasonList; track season.id) {
         <li>
-          {{ season.name }}: {{ season.startDate | date: 'mediumDate' }} to
+          <a [routerLink]="['/leagues', season.leagueId, 'seasons', season.id]">{{
+            season.name
+          }}</a>: {{ season.startDate | date: 'mediumDate' }} to
           {{ season.endDate | date: 'mediumDate' }}
         </li>
       }
