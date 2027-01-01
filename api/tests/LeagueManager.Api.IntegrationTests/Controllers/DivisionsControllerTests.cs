@@ -178,6 +178,150 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         Assert.Contains("Name", problem.Errors.Keys);
     }
 
+    [Fact]
+    public async Task CreateDivision_ValidRequest_ReturnsLocationOfNewDivision()
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions",
+            new CreateDivisionRequest("U10"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+
+        var created = await response.Content.ReadFromJsonAsync<DivisionResponse>();
+        var fetched = await _client.GetFromJsonAsync<DivisionResponse>(response.Headers.Location);
+        Assert.NotNull(created);
+        Assert.Equal(created, fetched);
+    }
+
+    [Fact]
+    public async Task GetDivisionById_ExistingDivision_Returns200WithDivision()
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        var created = await CreateDivisionAsync(league.Id, season.Id, "U10");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions/{created.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var division = await response.Content.ReadFromJsonAsync<DivisionResponse>();
+        Assert.Equal(created, division);
+    }
+
+    [Fact]
+    public async Task GetDivisionById_LeagueNotFound_Returns404()
+    {
+        // Arrange
+        var missingLeagueId = 99999;
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        var division = await CreateDivisionAsync(league.Id, season.Id, "U10");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{missingLeagueId}/seasons/{season.Id}/divisions/{division.Id}");
+
+        // Assert
+        await AssertNotFoundAsync(response, $"League {missingLeagueId} was not found.");
+    }
+
+    [Fact]
+    public async Task GetDivisionById_SeasonNotFound_Returns404()
+    {
+        // Arrange
+        var missingSeasonId = 99999;
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        var division = await CreateDivisionAsync(league.Id, season.Id, "U10");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{missingSeasonId}/divisions/{division.Id}");
+
+        // Assert
+        await AssertNotFoundAsync(
+            response,
+            $"Season {missingSeasonId} was not found in league {league.Id}.");
+    }
+
+    [Fact]
+    public async Task GetDivisionById_SeasonInDifferentLeague_Returns404()
+    {
+        // Arrange
+        var firstLeague = await _client.CreateLeagueAsync("First League");
+        var secondLeague = await _client.CreateLeagueAsync("Second League");
+        var season = await _client.CreateSeasonAsync(firstLeague.Id, "Spring 2027");
+        var division = await CreateDivisionAsync(firstLeague.Id, season.Id, "U10");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{secondLeague.Id}/seasons/{season.Id}/divisions/{division.Id}");
+
+        // Assert
+        await AssertNotFoundAsync(
+            response,
+            $"Season {season.Id} was not found in league {secondLeague.Id}.");
+    }
+
+    [Fact]
+    public async Task GetDivisionById_DivisionNotFound_Returns404()
+    {
+        // Arrange
+        var missingDivisionId = 99999;
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions/{missingDivisionId}");
+
+        // Assert
+        await AssertNotFoundAsync(
+            response,
+            $"Division {missingDivisionId} was not found in season {season.Id}.");
+    }
+
+    [Fact]
+    public async Task GetDivisionById_DivisionInDifferentSeason_Returns404()
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var firstSeason = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        var secondSeason = await _client.CreateSeasonAsync(league.Id, "Fall 2027");
+        var division = await CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
+
+        // Act
+        var response = await _client.GetAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{secondSeason.Id}/divisions/{division.Id}");
+
+        // Assert
+        await AssertNotFoundAsync(
+            response,
+            $"Division {division.Id} was not found in season {secondSeason.Id}.");
+    }
+
+    private static async Task AssertNotFoundAsync(
+        HttpResponseMessage response,
+        string expectedDetail)
+    {
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(expectedDetail, problem.Detail);
+    }
+
     private async Task<DivisionResponse> CreateDivisionAsync(
         int leagueId,
         int seasonId,
