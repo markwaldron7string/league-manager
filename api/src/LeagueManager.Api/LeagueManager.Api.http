@@ -121,3 +121,47 @@ GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons
 
 ### List seasons in a league that doesn't exist (expect 404)
 GET {{hostAddress}}/api/v1/leagues/99999/seasons
+
+### Divisions: season to use (an existing season id in league {{leagueId}}), and a different league's id
+@seasonId = 1
+@otherLeagueId = 2
+
+### Create a division (expect 201). Change the name each time, league-sql keeps its data.
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions
+Content-Type: application/json
+
+{
+  "name": "U10"
+}
+
+### Duplicate division name, different case (expect 409)
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions
+Content-Type: application/json
+
+{
+  "name": "u10"
+}
+
+### Blank division name (expect 400 with a Name error)
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions
+Content-Type: application/json
+
+{
+  "name": "   "
+}
+
+### Season that doesn't exist (expect 404)
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/99999/divisions
+Content-Type: application/json
+
+{
+  "name": "U12"
+}
+
+### Season that belongs to a different league (expect 404)
+POST {{hostAddress}}/api/v1/leagues/{{otherLeagueId}}/seasons/{{seasonId}}/divisions
+Content-Type: application/json
+
+{
+  "name": "U12"
+}
