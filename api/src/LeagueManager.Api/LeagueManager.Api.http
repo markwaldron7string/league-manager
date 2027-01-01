@@ -131,7 +131,10 @@ POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions
 Content-Type: application/json
 
 {
-  "name": "U14"
+  "name": "U14",
+  "name": "U8",
+  "name": "U7",
+  "name": "U2"
 }
 
 ### Duplicate division name, different case (expect 409)
@@ -177,3 +180,18 @@ GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions/9
 
 ### Get a division under the wrong league (expect 404)
 GET {{hostAddress}}/api/v1/leagues/{{otherLeagueId}}/seasons/{{seasonId}}/divisions/{{divisionId}}
+
+### List divisions in a season (expect 200, oldest first)
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions
+
+### List divisions, newest first (expect 200)
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions?sort=newest
+
+### List divisions by name, A to Z (expect 200)
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions?sort=nameAsc
+
+### List divisions by name, Z to A (expect 200)
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions?sort=nameDesc
+
+### List divisions with an unknown sort (expect 400 with a sort error)
+GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions?sort=banana

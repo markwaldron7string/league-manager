@@ -15,4 +15,10 @@ public interface IDivisionService
         int seasonId,
         int id,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<DivisionResponse>> GetDivisionsAsync(
+        int leagueId,
+        int seasonId,
+        DivisionSort sort,
+        CancellationToken cancellationToken);
 }

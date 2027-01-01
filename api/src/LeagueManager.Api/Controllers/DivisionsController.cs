@@ -15,6 +15,25 @@ public class DivisionsController : ControllerBase
         _divisionService = divisionService;
     }
 
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<DivisionResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<DivisionResponse>>> GetDivisions(
+        int leagueId,
+        int seasonId,
+        CancellationToken cancellationToken,
+        [FromQuery] DivisionSort sort = DivisionSort.Oldest)
+    {
+        var divisions = await _divisionService.GetDivisionsAsync(
+            leagueId,
+            seasonId,
+            sort,
+            cancellationToken);
+
+        return Ok(divisions);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<DivisionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
