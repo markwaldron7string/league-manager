@@ -28,23 +28,7 @@ public class DivisionService : IDivisionService
         CreateDivisionRequest request,
         CancellationToken cancellationToken)
     {
-        var leagueExists = await _db.Leagues
-            .AnyAsync(league => league.Id == leagueId, cancellationToken);
-
-        if (!leagueExists)
-        {
-            throw new NotFoundException($"League {leagueId} was not found.");
-        }
-
-        var seasonExists = await _db.Seasons
-            .AnyAsync(
-                season => season.Id == seasonId && season.LeagueId == leagueId,
-                cancellationToken);
-
-        if (!seasonExists)
-        {
-            throw new NotFoundException($"Season {seasonId} was not found in league {leagueId}.");
-        }
+        await EnsureSeasonExistsAsync(leagueId, seasonId, cancellationToken);
 
         var name = request.Name.Trim();
 
@@ -81,5 +65,29 @@ public class DivisionService : IDivisionService
             division.Id,
             division.SeasonId,
             division.Name);
+    }
+
+    private async Task EnsureSeasonExistsAsync(
+        int leagueId,
+        int seasonId,
+        CancellationToken cancellationToken)
+    {
+        var leagueExists = await _db.Leagues
+            .AnyAsync(league => league.Id == leagueId, cancellationToken);
+
+        if (!leagueExists)
+        {
+            throw new NotFoundException($"League {leagueId} was not found.");
+        }
+
+        var seasonExists = await _db.Seasons
+            .AnyAsync(
+                season => season.Id == seasonId && season.LeagueId == leagueId,
+                cancellationToken);
+
+        if (!seasonExists)
+        {
+            throw new NotFoundException($"Season {seasonId} was not found in league {leagueId}.");
+        }
     }
 }
