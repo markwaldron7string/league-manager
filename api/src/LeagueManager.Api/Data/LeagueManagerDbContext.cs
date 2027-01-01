@@ -13,6 +13,7 @@ public class LeagueManagerDbContext : DbContext
     public DbSet<League> Leagues => Set<League>();
 
     public DbSet<Season> Seasons => Set<Season>();
+    public DbSet<Division> Divisions => Set<Division>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
