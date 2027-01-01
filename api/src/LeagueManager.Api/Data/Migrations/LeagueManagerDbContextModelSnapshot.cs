@@ -115,6 +115,36 @@ namespace LeagueManager.Api.Data.Migrations
                     b.ToTable("Seasons");
                 });
 
+            modelBuilder.Entity("LeagueManager.Api.Models.Team", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DivisionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DivisionId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Teams");
+                });
+
             modelBuilder.Entity("LeagueManager.Api.Models.Division", b =>
                 {
                     b.HasOne("LeagueManager.Api.Models.Season", null)
@@ -129,6 +159,15 @@ namespace LeagueManager.Api.Data.Migrations
                     b.HasOne("LeagueManager.Api.Models.League", null)
                         .WithMany()
                         .HasForeignKey("LeagueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LeagueManager.Api.Models.Team", b =>
+                {
+                    b.HasOne("LeagueManager.Api.Models.Division", null)
+                        .WithMany()
+                        .HasForeignKey("DivisionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
