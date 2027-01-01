@@ -1,0 +1,195 @@
+using System.Net;
+using System.Net.Http.Json;
+using LeagueManager.Api.Dtos;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LeagueManager.Api.IntegrationTests.Controllers;
+
+public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, IAsyncLifetime
+{
+    private readonly LeagueManagerApiFactory _factory;
+    private readonly HttpClient _client;
+
+    public DivisionsControllerTests(LeagueManagerApiFactory factory)
+    {
+        _factory = factory;
+        _client = factory.CreateClient();
+    }
+
+    public Task InitializeAsync() => _factory.ResetDatabaseAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Fact]
+    public async Task CreateDivision_ValidRequest_Returns201WithDivision()
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        var request = new CreateDivisionRequest("U10");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions",
+            request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var division = await response.Content.ReadFromJsonAsync<DivisionResponse>();
+        Assert.NotNull(division);
+        Assert.InRange(division.Id, 1, int.MaxValue);
+        Assert.Equal(season.Id, division.SeasonId);
+        Assert.Equal(request.Name, division.Name);
+    }
+
+    [Fact]
+    public async Task CreateDivision_LeagueNotFound_Returns404()
+    {
+        // Arrange
+        var missingLeagueId = 99999;
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{missingLeagueId}/seasons/{season.Id}/divisions",
+            new CreateDivisionRequest("U10"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal($"League {missingLeagueId} was not found.", problem.Detail);
+    }
+
+    [Fact]
+    public async Task CreateDivision_SeasonNotFound_Returns404()
+    {
+        // Arrange
+        var missingSeasonId = 99999;
+        var league = await _client.CreateLeagueAsync("Test League");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{missingSeasonId}/divisions",
+            new CreateDivisionRequest("U10"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(
+            $"Season {missingSeasonId} was not found in league {league.Id}.",
+            problem.Detail);
+    }
+
+    [Fact]
+    public async Task CreateDivision_SeasonInDifferentLeague_Returns404()
+    {
+        // Arrange
+        var firstLeague = await _client.CreateLeagueAsync("First League");
+        var secondLeague = await _client.CreateLeagueAsync("Second League");
+        var season = await _client.CreateSeasonAsync(firstLeague.Id, "Spring 2027");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{secondLeague.Id}/seasons/{season.Id}/divisions",
+            new CreateDivisionRequest("U10"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(
+            $"Season {season.Id} was not found in league {secondLeague.Id}.",
+            problem.Detail);
+    }
+
+    [Theory]
+    [InlineData("U10")]
+    [InlineData("u10")]
+    public async Task CreateDivision_DuplicateNameInSameSeason_Returns409(string duplicateName)
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        await CreateDivisionAsync(league.Id, season.Id, "U10");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions",
+            new CreateDivisionRequest(duplicateName));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateDivision_SameNameInDifferentSeason_Returns201()
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var firstSeason = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        var secondSeason = await _client.CreateSeasonAsync(league.Id, "Fall 2027");
+        await CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{secondSeason.Id}/divisions",
+            new CreateDivisionRequest("U10"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var division = await response.Content.ReadFromJsonAsync<DivisionResponse>();
+        Assert.NotNull(division);
+        Assert.Equal(secondSeason.Id, division.SeasonId);
+    }
+
+    public static TheoryData<string?> InvalidNames => new()
+    {
+        null,
+        " ",
+        new string('a', 101),
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidNames))]
+    public async Task CreateDivision_InvalidName_Returns400(string? name)
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+
+        // Act
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions",
+            new CreateDivisionRequest(name!));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Contains("Name", problem.Errors.Keys);
+    }
+
+    private async Task<DivisionResponse> CreateDivisionAsync(
+        int leagueId,
+        int seasonId,
+        string name)
+    {
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/leagues/{leagueId}/seasons/{seasonId}/divisions",
+            new CreateDivisionRequest(name));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var division = await response.Content.ReadFromJsonAsync<DivisionResponse>();
+        Assert.NotNull(division);
+        return division;
+    }
+}

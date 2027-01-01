@@ -24,7 +24,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_ValidRequest_Returns201WithSeason()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
         var startDate = new DateOnly(2027, 3, 1);
         var endDate = new DateOnly(2027, 6, 30);
         var request = new CreateSeasonRequest("Spring Season", startDate, endDate);
@@ -75,8 +75,8 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_DuplicateNameInSameLeague_Returns409(string duplicateName)
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
-        await CreateSeasonAsync(league.Id, "Spring 2027");
+        var league = await _client.CreateLeagueAsync("Test League");
+        await _client.CreateSeasonAsync(league.Id, "Spring 2027");
         var request = new CreateSeasonRequest(
             duplicateName,
             new DateOnly(2027, 3, 1),
@@ -95,9 +95,9 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_SameNameInDifferentLeague_Returns201()
     {
         // Arrange
-        var firstLeague = await CreateLeagueAsync("First League");
-        var secondLeague = await CreateLeagueAsync("Second League");
-        await CreateSeasonAsync(firstLeague.Id, "Spring 2027");
+        var firstLeague = await _client.CreateLeagueAsync("First League");
+        var secondLeague = await _client.CreateLeagueAsync("Second League");
+        await _client.CreateSeasonAsync(firstLeague.Id, "Spring 2027");
 
         var request = new CreateSeasonRequest(
             "Spring 2027",
@@ -123,7 +123,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_EndDateNotAfterStartDate_Returns400(int daysAfterStart)
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
 
         var startDate = new DateOnly(2026, 1, 1);
         var request = new CreateSeasonRequest(
@@ -148,7 +148,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_BlankName_Returns400()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
         var request = new CreateSeasonRequest(
             " ",
             new DateOnly(2027, 3, 1),
@@ -171,7 +171,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_MissingName_Returns400()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
         var request = new CreateSeasonRequest(
             null!,
             new DateOnly(2027, 3, 1),
@@ -194,7 +194,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_NameTooLong_Returns400()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
         var request = new CreateSeasonRequest(
             new string('a', 101),
             new DateOnly(2027, 3, 1),
@@ -219,7 +219,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_MissingDate_Returns400(string missingField)
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
         var validDate = new DateOnly(2027, 3, 1);
         var request = new CreateSeasonRequest(
             "Test Season",
@@ -243,7 +243,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task CreateSeason_ValidRequest_ReturnsLocationOfNewSeason()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
         var request = new CreateSeasonRequest(
             "Spring Season",
             new DateOnly(2027, 3, 1),
@@ -276,8 +276,8 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task GetSeasonById_ExistingSeason_Returns200WithSeason()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
-        var season = await CreateSeasonAsync(league.Id, "Spring Season");
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring Season");
 
         // Act
         var response = await _client.GetAsync(
@@ -299,7 +299,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task GetSeasonById_MissingSeason_Returns404()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
         var missingSeasonId = 99999;
 
         // Act
@@ -320,9 +320,9 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task GetSeasonById_SeasonInDifferentLeague_Returns404()
     {
         // Arrange
-        var firstLeague = await CreateLeagueAsync("First League");
-        var secondLeague = await CreateLeagueAsync("Second League");
-        var season = await CreateSeasonAsync(firstLeague.Id, "Spring Season");
+        var firstLeague = await _client.CreateLeagueAsync("First League");
+        var secondLeague = await _client.CreateLeagueAsync("Second League");
+        var season = await _client.CreateSeasonAsync(firstLeague.Id, "Spring Season");
 
         // Act
         var response = await _client.GetAsync(
@@ -361,8 +361,8 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task GetSeasons_ExistingLeague_Returns200WithSeasons()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
-        var season = await CreateSeasonAsync(league.Id, "Spring Season");
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring Season");
 
         // Act
         var response = await _client.GetAsync(
@@ -385,10 +385,10 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task GetSeasons_SeasonsInOtherLeagues_AreNotReturned()
     {
         // Arrange
-        var firstLeague = await CreateLeagueAsync("First League");
-        var secondLeague = await CreateLeagueAsync("Second League");
-        await CreateSeasonAsync(firstLeague.Id, "First League Season");
-        await CreateSeasonAsync(secondLeague.Id, "Second League Season");
+        var firstLeague = await _client.CreateLeagueAsync("First League");
+        var secondLeague = await _client.CreateLeagueAsync("Second League");
+        await _client.CreateSeasonAsync(firstLeague.Id, "First League Season");
+        await _client.CreateSeasonAsync(secondLeague.Id, "Second League Season");
 
         // Act
         var response = await _client.GetAsync(
@@ -407,12 +407,12 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task GetSeasons_MultipleSeasons_SortedByStartDateNewestFirst()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
-        var older = await CreateSeasonAsync(
+        var league = await _client.CreateLeagueAsync("Test League");
+        var older = await _client.CreateSeasonAsync(
             league.Id,
             "Older Season",
             new DateOnly(2027, 3, 1));
-        var newer = await CreateSeasonAsync(
+        var newer = await _client.CreateSeasonAsync(
             league.Id,
             "Newer Season",
             new DateOnly(2027, 6, 1));
@@ -435,7 +435,7 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
     public async Task GetSeasons_NoSeasons_ReturnsEmptyList()
     {
         // Arrange
-        var league = await CreateLeagueAsync("Test League");
+        var league = await _client.CreateLeagueAsync("Test League");
 
         // Act
         var response = await _client.GetAsync(
@@ -465,37 +465,5 @@ public class SeasonsControllerTests : IClassFixture<LeagueManagerApiFactory>, IA
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.NotNull(problem);
         Assert.Equal($"League {missingLeagueId} was not found.", problem.Detail);
-    }
-
-    private async Task<LeagueResponse> CreateLeagueAsync(string name)
-    {
-        var response = await _client.PostAsJsonAsync(
-            "/api/v1/leagues",
-            new CreateLeagueRequest(name));
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-
-        var league = await response.Content.ReadFromJsonAsync<LeagueResponse>();
-        Assert.NotNull(league);
-        return league;
-    }
-
-    private async Task<SeasonResponse> CreateSeasonAsync(
-        int leagueId,
-        string name,
-        DateOnly? startDate = null)
-    {
-        var actualStartDate = startDate ?? new DateOnly(2027, 3, 1);
-        var request = new CreateSeasonRequest(
-            name,
-            actualStartDate,
-            actualStartDate.AddMonths(3));
-        var response = await _client.PostAsJsonAsync(
-            $"/api/v1/leagues/{leagueId}/seasons",
-            request);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-
-        var season = await response.Content.ReadFromJsonAsync<SeasonResponse>();
-        Assert.NotNull(season);
-        return season;
     }
 }
