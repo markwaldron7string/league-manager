@@ -1,16 +1,19 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import { forkJoin, Subscription } from 'rxjs';
 
+import { problemDetail } from '../../shared/problem-detail';
 import { Season } from '../seasons/season';
 import { SeasonApi } from '../seasons/season-api';
 import { Division, DivisionSort } from './division';
 import { DivisionApi } from './division-api';
 
 @Component({
-  imports: [MatFormFieldModule, MatInputModule, ReactiveFormsModule],
+  imports: [MatFormFieldModule, MatInputModule, ReactiveFormsModule, RouterLink],
   selector: 'app-divisions-page',
   styleUrl: './divisions-page.scss',
   templateUrl: './divisions-page.html',
@@ -24,6 +27,7 @@ export class DivisionsPage implements OnInit {
 
   protected readonly season = signal<Season | undefined>(undefined);
   protected readonly divisions = signal<Division[] | undefined>(undefined);
+  protected readonly loadError = signal<string | undefined>(undefined);
 
   protected readonly sortOptions: { value: DivisionSort; label: string }[] = [
     { value: 'oldest', label: 'Oldest first' },
@@ -44,13 +48,21 @@ export class DivisionsPage implements OnInit {
     const leagueId = this.leagueId();
     const seasonId = this.seasonId();
 
+    this.loadError.set(undefined);
+
     this.currentLoad?.unsubscribe();
     this.currentLoad = forkJoin({
       season: this.seasonApi.getSeason(leagueId, seasonId),
       divisions: this.divisionApi.getDivisions(leagueId, seasonId, this.sort.value),
-    }).subscribe(({ season, divisions }) => {
-      this.season.set(season);
-      this.divisions.set(divisions);
+    }).subscribe({
+      next: ({ season, divisions }) => {
+        this.season.set(season);
+        this.divisions.set(divisions);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.divisions.set(undefined);
+        this.loadError.set(problemDetail(error) ?? 'The divisions could not be loaded.');
+      },
     });
   }
 }

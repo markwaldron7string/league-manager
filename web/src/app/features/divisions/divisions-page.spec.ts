@@ -1,5 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
+import { provideRouter } from '@angular/router';
+import { of, Subject, throwError } from 'rxjs';
 
 import { Season } from '../seasons/season';
 import { SeasonApi } from '../seasons/season-api';
@@ -23,6 +25,7 @@ describe('DivisionsPage', () => {
     TestBed.configureTestingModule({
       imports: [DivisionsPage],
       providers: [
+        provideRouter([]),
         { provide: SeasonApi, useValue: fakeSeasonApi },
         { provide: DivisionApi, useValue: fakeDivisionApi },
       ],
@@ -131,7 +134,107 @@ describe('DivisionsPage', () => {
     // Assert
     expect(listedNames(page)).toEqual(['From name A to Z']);
   });
+
+  it('shows "No divisions yet." when the season has no divisions', async () => {
+    // Act
+    const fixture = await renderPage(
+      { getSeason: () => of(season) },
+      { getDivisions: () => of([]) },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('No divisions yet.');
+    expect(page.querySelector('ul')).toBeNull();
+  });
+
+  it("shows the API's message and no list when the season doesn't exist", async () => {
+    // Arrange
+    const notFound = () =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 404,
+            statusText: 'Not Found',
+            error: {
+              title: 'Not Found',
+              status: 404,
+              detail: 'Season 8 was not found in league 5.',
+            },
+          }),
+      );
+
+    // Act
+    const fixture = await renderPage({ getSeason: notFound }, { getDivisions: notFound });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(alertText(page)).toBe('Season 8 was not found in league 5.');
+    expect(page.querySelector('h1')).toBeNull();
+    expect(page.querySelector('select')).toBeNull();
+    expect(page.querySelector('ul')).toBeNull();
+    expect(page.textContent).not.toContain('No divisions yet.');
+  });
+
+  it('shows an error message when the divisions cannot load', async () => {
+    // Act
+    const fixture = await renderPage(
+      { getSeason: () => of(season) },
+      { getDivisions: connectionFailed },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    expect(alertText(page)).toBe('The divisions could not be loaded.');
+    expect(page.querySelector('ul')).toBeNull();
+    expect(page.textContent).not.toContain('No divisions yet.');
+  });
+
+  it('replaces the list with an error when a new sort fails, and recovers on the next one', async () => {
+    // Arrange
+    const divisions: Division[] = [{ id: 1, seasonId: 8, name: 'U8' }];
+    const getDivisions = (_leagueId: number, _seasonId: number, chosen: DivisionSort) =>
+      chosen === 'newest' ? connectionFailed() : of(divisions);
+    const fixture = await renderPage({ getSeason: () => of(season) }, { getDivisions });
+    const page: HTMLElement = fixture.nativeElement;
+
+    // Act and assert: the new sort fails
+    pickSort(page, 'Newest first');
+    await fixture.whenStable();
+    expect(alertText(page)).toBe('The divisions could not be loaded.');
+    expect(page.querySelector('ul')).toBeNull();
+
+    // Act and assert: the next sort works
+    pickSort(page, 'Name A to Z');
+    await fixture.whenStable();
+    expect(alertText(page)).toBeUndefined();
+    expect(listedNames(page)).toEqual(['U8']);
+  });
+
+  it("links back to the league's page, even when the season does not exist", async () => {
+    // Arrange
+    const notFound = () =>
+      throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }));
+
+    // Act
+    const fixture = await renderPage({ getSeason: notFound }, { getDivisions: notFound });
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const link = Array.from(page.querySelectorAll('a')).find(
+      (anchor) => anchor.textContent?.trim() === 'All seasons',
+    );
+    expect(link?.getAttribute('href')).toBe('/leagues/5');
+  });
 });
+
+function connectionFailed() {
+  return throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' }));
+}
+
+function alertText(page: HTMLElement): string | undefined {
+  return page.querySelector('[role="alert"]')?.textContent?.trim();
+}
 
 function findSortSelect(page: HTMLElement): HTMLSelectElement {
   const label = Array.from(page.querySelectorAll('label')).find(

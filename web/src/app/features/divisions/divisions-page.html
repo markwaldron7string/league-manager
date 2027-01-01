@@ -1,3 +1,5 @@
+<a [routerLink]="['/leagues', leagueId()]">All seasons</a>
+
 @if (season(); as currentSeason) {
   <h1>{{ currentSeason.name }}</h1>
 
@@ -11,10 +13,18 @@
   </mat-form-field>
 }
 
+@if (loadError(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
 @if (divisions(); as divisionList) {
-  <ul>
-    @for (division of divisionList; track division.id) {
-      <li>{{ division.name }}</li>
-    }
-  </ul>
+  @if (divisionList.length === 0) {
+    <p>No divisions yet.</p>
+  } @else {
+    <ul>
+      @for (division of divisionList; track division.id) {
+        <li>{{ division.name }}</li>
+      }
+    </ul>
+  }
 }
