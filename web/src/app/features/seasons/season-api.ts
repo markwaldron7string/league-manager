@@ -13,7 +13,12 @@ export class SeasonApi {
   getSeasons(leagueId: number): Observable<Season[]> {
     return this.http.get<Season[]>(`${this.leaguesUrl}/${leagueId}/seasons`);
   }
-    createSeason(leagueId: number, request: CreateSeasonRequest): Observable<Season> {
+
+  getSeason(leagueId: number, id: number): Observable<Season> {
+    return this.http.get<Season>(`${this.leaguesUrl}/${leagueId}/seasons/${id}`);
+  }
+
+  createSeason(leagueId: number, request: CreateSeasonRequest): Observable<Season> {
     return this.http.post<Season>(`${this.leaguesUrl}/${leagueId}/seasons`, request);
   }
 }
