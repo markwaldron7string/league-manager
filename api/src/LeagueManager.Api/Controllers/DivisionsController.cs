@@ -15,6 +15,25 @@ public class DivisionsController : ControllerBase
         _divisionService = divisionService;
     }
 
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<DivisionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DivisionResponse>> GetDivisionById(
+    int leagueId,
+    int seasonId,
+    int id,
+    CancellationToken cancellationToken)
+    {
+        var division = await _divisionService.GetDivisionByIdAsync(
+            leagueId,
+            seasonId,
+            id,
+            cancellationToken);
+
+        return Ok(division);
+    }
+
+
     [HttpPost]
     [ProducesResponseType<DivisionResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -32,8 +51,9 @@ public class DivisionsController : ControllerBase
             request,
             cancellationToken);
 
-        return Created(
-            $"/api/v1/leagues/{leagueId}/seasons/{seasonId}/divisions/{division.Id}",
+        return CreatedAtAction(
+            nameof(GetDivisionById),
+            new { leagueId, seasonId, id = division.Id },
             division);
     }
 }

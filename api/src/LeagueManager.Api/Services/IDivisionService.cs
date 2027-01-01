@@ -9,4 +9,10 @@ public interface IDivisionService
         int seasonId,
         CreateDivisionRequest request,
         CancellationToken cancellationToken);
+
+    Task<DivisionResponse> GetDivisionByIdAsync(
+        int leagueId,
+        int seasonId,
+        int id,
+        CancellationToken cancellationToken);
 }

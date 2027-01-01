@@ -67,6 +67,27 @@ public class DivisionService : IDivisionService
             division.Name);
     }
 
+    public async Task<DivisionResponse> GetDivisionByIdAsync(
+        int leagueId,
+        int seasonId,
+        int id,
+        CancellationToken cancellationToken)
+    {
+        await EnsureSeasonExistsAsync(leagueId, seasonId, cancellationToken);
+
+        var division = await _db.Divisions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                division => division.Id == id && division.SeasonId == seasonId,
+                cancellationToken)
+            ?? throw new NotFoundException($"Division {id} was not found in season {seasonId}.");
+
+        return new DivisionResponse(
+            division.Id,
+            division.SeasonId,
+            division.Name);
+    }
+
     private async Task EnsureSeasonExistsAsync(
         int leagueId,
         int seasonId,
