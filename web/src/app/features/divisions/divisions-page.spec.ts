@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 import { Season } from '../seasons/season';
 import { SeasonApi } from '../seasons/season-api';
-import { Division } from './division';
+import { Division, DivisionSort } from './division';
 import { DivisionApi } from './division-api';
 import { DivisionsPage } from './divisions-page';
 
@@ -62,8 +62,98 @@ describe('DivisionsPage', () => {
 
     // Assert
     const page: HTMLElement = fixture.nativeElement;
-    const items = Array.from(page.querySelectorAll('li')).map((item) => item.textContent?.trim());
-    expect(items).toEqual(['U8', 'U12', 'U10']);
+    expect(listedNames(page)).toEqual(['U8', 'U12', 'U10']);
     expect(getDivisions).toHaveBeenCalledWith(5, 8, 'oldest');
   });
+
+  it('offers four sort options, with oldest first selected', async () => {
+    // Act
+    const fixture = await renderPage(
+      { getSeason: () => of(season) },
+      { getDivisions: () => of([]) },
+    );
+
+    // Assert
+    const select = findSortSelect(fixture.nativeElement);
+    expect(Array.from(select.options).map((option) => option.text.trim())).toEqual([
+      'Oldest first',
+      'Newest first',
+      'Name A to Z',
+      'Name Z to A',
+    ]);
+    expect(select.selectedOptions[0].text.trim()).toBe('Oldest first');
+  });
+
+  it.each([
+    { label: 'Newest first', sort: 'newest' },
+    { label: 'Name A to Z', sort: 'nameAsc' },
+    { label: 'Name Z to A', sort: 'nameDesc' },
+  ])('shows the divisions in the API order for "$label"', async ({ label, sort }) => {
+    // Arrange
+    const u8: Division = { id: 1, seasonId: 8, name: 'U8' };
+    const u10: Division = { id: 2, seasonId: 8, name: 'U10' };
+    const getDivisions = vi.fn((_leagueId: number, _seasonId: number, chosen: DivisionSort) =>
+      of(chosen === 'oldest' ? [u8, u10] : [u10, u8]),
+    );
+    const fixture = await renderPage({ getSeason: () => of(season) }, { getDivisions });
+    const page: HTMLElement = fixture.nativeElement;
+
+    // Act
+    pickSort(page, label);
+    await fixture.whenStable();
+
+    // Assert
+    expect(getDivisions).toHaveBeenLastCalledWith(5, 8, sort);
+    expect(listedNames(page)).toEqual(['U10', 'U8']);
+  });
+
+  it('keeps the latest choice when an earlier answer arrives late', async () => {
+    // Arrange
+    const newestAnswer = new Subject<Division[]>();
+    const nameAscAnswer = new Subject<Division[]>();
+    const getDivisions = (_leagueId: number, _seasonId: number, chosen: DivisionSort) => {
+      if (chosen === 'newest') return newestAnswer;
+      if (chosen === 'nameAsc') return nameAscAnswer;
+      return of([]);
+    };
+    const fixture = await renderPage({ getSeason: () => of(season) }, { getDivisions });
+    const page: HTMLElement = fixture.nativeElement;
+
+    // Act
+    pickSort(page, 'Newest first');
+    pickSort(page, 'Name A to Z');
+    nameAscAnswer.next([{ id: 2, seasonId: 8, name: 'From name A to Z' }]);
+    nameAscAnswer.complete();
+    newestAnswer.next([{ id: 1, seasonId: 8, name: 'From newest first' }]);
+    newestAnswer.complete();
+    await fixture.whenStable();
+
+    // Assert
+    expect(listedNames(page)).toEqual(['From name A to Z']);
+  });
 });
+
+function findSortSelect(page: HTMLElement): HTMLSelectElement {
+  const label = Array.from(page.querySelectorAll('label')).find(
+    (element) => element.textContent?.trim() === 'Sort by',
+  );
+  const select = label?.control;
+  if (!(select instanceof HTMLSelectElement)) {
+    throw new Error('No dropdown labeled "Sort by" was found.');
+  }
+  return select;
+}
+
+function pickSort(page: HTMLElement, label: string): void {
+  const select = findSortSelect(page);
+  const option = Array.from(select.options).find((item) => item.text.trim() === label);
+  if (!option) {
+    throw new Error(`No sort option "${label}" was found.`);
+  }
+  select.value = option.value;
+  select.dispatchEvent(new Event('change'));
+}
+
+function listedNames(page: HTMLElement): (string | undefined)[] {
+  return Array.from(page.querySelectorAll('li')).map((item) => item.textContent?.trim());
+}
