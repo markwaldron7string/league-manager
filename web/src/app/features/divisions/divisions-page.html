@@ -1,5 +1,14 @@
 @if (season(); as currentSeason) {
   <h1>{{ currentSeason.name }}</h1>
+
+  <mat-form-field>
+    <mat-label>Sort by</mat-label>
+    <select matNativeControl [formControl]="sort">
+      @for (option of sortOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+  </mat-form-field>
 }
 
 @if (divisions(); as divisionList) {

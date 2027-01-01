@@ -1,13 +1,16 @@
 import { Component, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { forkJoin, Subscription } from 'rxjs';
 
 import { Season } from '../seasons/season';
 import { SeasonApi } from '../seasons/season-api';
-import { Division } from './division';
+import { Division, DivisionSort } from './division';
 import { DivisionApi } from './division-api';
 
 @Component({
-  imports: [],
+  imports: [MatFormFieldModule, MatInputModule, ReactiveFormsModule],
   selector: 'app-divisions-page',
   styleUrl: './divisions-page.scss',
   templateUrl: './divisions-page.html',
@@ -22,17 +25,29 @@ export class DivisionsPage implements OnInit {
   protected readonly season = signal<Season | undefined>(undefined);
   protected readonly divisions = signal<Division[] | undefined>(undefined);
 
+  protected readonly sortOptions: { value: DivisionSort; label: string }[] = [
+    { value: 'oldest', label: 'Oldest first' },
+    { value: 'newest', label: 'Newest first' },
+    { value: 'nameAsc', label: 'Name A to Z' },
+    { value: 'nameDesc', label: 'Name Z to A' },
+  ];
+  protected readonly sort = new FormControl<DivisionSort>('oldest', { nonNullable: true });
+
+  private currentLoad?: Subscription;
+
   ngOnInit(): void {
     this.loadPage();
+    this.sort.valueChanges.subscribe(() => this.loadPage());
   }
 
   private loadPage(): void {
     const leagueId = this.leagueId();
     const seasonId = this.seasonId();
 
-    forkJoin({
+    this.currentLoad?.unsubscribe();
+    this.currentLoad = forkJoin({
       season: this.seasonApi.getSeason(leagueId, seasonId),
-      divisions: this.divisionApi.getDivisions(leagueId, seasonId, 'oldest'),
+      divisions: this.divisionApi.getDivisions(leagueId, seasonId, this.sort.value),
     }).subscribe(({ season, divisions }) => {
       this.season.set(season);
       this.divisions.set(divisions);
