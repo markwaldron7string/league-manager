@@ -88,6 +88,40 @@ public class DivisionService : IDivisionService
             division.Name);
     }
 
+    public async Task<IReadOnlyList<DivisionResponse>> GetDivisionsAsync(
+        int leagueId,
+        int seasonId,
+        DivisionSort sort,
+        CancellationToken cancellationToken)
+    {
+        await EnsureSeasonExistsAsync(leagueId, seasonId, cancellationToken);
+
+        var divisions = _db.Divisions
+            .Where(division => division.SeasonId == seasonId);
+
+        var sorted = sort switch
+        {
+            DivisionSort.Oldest => divisions
+                .OrderBy(division => division.CreatedAt)
+                .ThenBy(division => division.Id),
+            DivisionSort.Newest => divisions
+                .OrderByDescending(division => division.CreatedAt)
+                .ThenByDescending(division => division.Id),
+            DivisionSort.NameAsc => divisions
+                .OrderBy(division => division.Name),
+            DivisionSort.NameDesc => divisions
+                .OrderByDescending(division => division.Name),
+            _ => throw new ArgumentOutOfRangeException(nameof(sort)),
+        };
+
+        return await sorted
+            .Select(division => new DivisionResponse(
+                division.Id,
+                division.SeasonId,
+                division.Name))
+            .ToListAsync(cancellationToken);
+    }
+
     private async Task EnsureSeasonExistsAsync(
         int leagueId,
         int seasonId,
