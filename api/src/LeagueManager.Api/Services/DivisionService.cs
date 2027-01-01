@@ -1,3 +1,4 @@
+using System.Globalization;
 using LeagueManager.Api.Data;
 using LeagueManager.Api.Dtos;
 using LeagueManager.Api.Exceptions;
@@ -8,6 +9,10 @@ namespace LeagueManager.Api.Services;
 
 public class DivisionService : IDivisionService
 {
+    private static readonly StringComparer NumberAwareComparer = StringComparer.Create(
+        CultureInfo.InvariantCulture,
+        CompareOptions.NumericOrdering);
+
     private readonly LeagueManagerDbContext _db;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<DivisionService> _logger;
@@ -96,8 +101,10 @@ public class DivisionService : IDivisionService
     {
         await EnsureSeasonExistsAsync(leagueId, seasonId, cancellationToken);
 
-        var divisions = _db.Divisions
-            .Where(division => division.SeasonId == seasonId);
+        var divisions = await _db.Divisions
+            .AsNoTracking()
+            .Where(division => division.SeasonId == seasonId)
+            .ToListAsync(cancellationToken);
 
         var sorted = sort switch
         {
@@ -108,18 +115,20 @@ public class DivisionService : IDivisionService
                 .OrderByDescending(division => division.CreatedAt)
                 .ThenByDescending(division => division.Id),
             DivisionSort.NameAsc => divisions
-                .OrderBy(division => division.Name),
+                .OrderBy(division => division.Name, NumberAwareComparer)
+                .ThenBy(division => division.Name, StringComparer.Ordinal),
             DivisionSort.NameDesc => divisions
-                .OrderByDescending(division => division.Name),
+                .OrderByDescending(division => division.Name, NumberAwareComparer)
+                .ThenByDescending(division => division.Name, StringComparer.Ordinal),
             _ => throw new ArgumentOutOfRangeException(nameof(sort)),
         };
 
-        return await sorted
+        return sorted
             .Select(division => new DivisionResponse(
                 division.Id,
                 division.SeasonId,
                 division.Name))
-            .ToListAsync(cancellationToken);
+            .ToList();
     }
 
     private async Task EnsureSeasonExistsAsync(

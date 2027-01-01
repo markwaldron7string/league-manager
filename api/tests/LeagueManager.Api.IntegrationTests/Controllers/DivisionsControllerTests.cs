@@ -312,11 +312,11 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
     }
 
     [Theory]
-    [InlineData("", new[] { "U8", "U10", "U12" })]
-    [InlineData("?sort=oldest", new[] { "U8", "U10", "U12" })]
-    [InlineData("?sort=newest", new[] { "U12", "U10", "U8" })]
-    [InlineData("?sort=nameAsc", new[] { "U10", "U12", "U8" })]
-    [InlineData("?sort=nameDesc", new[] { "U8", "U12", "U10" })]
+    [InlineData("", new[] { "U10", "U9", "U14" })]
+    [InlineData("?sort=oldest", new[] { "U10", "U9", "U14" })]
+    [InlineData("?sort=newest", new[] { "U14", "U9", "U10" })]
+    [InlineData("?sort=nameAsc", new[] { "U9", "U10", "U14" })]
+    [InlineData("?sort=nameDesc", new[] { "U14", "U10", "U9" })]
     public async Task GetDivisions_SortValue_ReturnsDivisionsInThatOrder(
         string query,
         string[] expectedNames)
@@ -324,13 +324,57 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         // Arrange
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        await CreateDivisionAsync(league.Id, season.Id, "U8");
         await CreateDivisionAsync(league.Id, season.Id, "U10");
-        await CreateDivisionAsync(league.Id, season.Id, "U12");
+        await CreateDivisionAsync(league.Id, season.Id, "U9");
+        await CreateDivisionAsync(league.Id, season.Id, "U14");
 
         // Act
         var divisions = await _client.GetFromJsonAsync<List<DivisionResponse>>(
             $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions{query}");
+
+        // Assert
+        Assert.NotNull(divisions);
+        Assert.Equal(expectedNames, divisions.Select(division => division.Name));
+    }
+
+    [Theory]
+    [InlineData("nameAsc", new[] { "Group 2 Boys", "Group 10 Boys" })]
+    [InlineData("nameDesc", new[] { "Group 10 Boys", "Group 2 Boys" })]
+    public async Task GetDivisions_NumberInsideName_SortsByTheNumber(
+        string sort,
+        string[] expectedNames)
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        await CreateDivisionAsync(league.Id, season.Id, "Group 10 Boys");
+        await CreateDivisionAsync(league.Id, season.Id, "Group 2 Boys");
+
+        // Act
+        var divisions = await _client.GetFromJsonAsync<List<DivisionResponse>>(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions?sort={sort}");
+
+        // Assert
+        Assert.NotNull(divisions);
+        Assert.Equal(expectedNames, divisions.Select(division => division.Name));
+    }
+
+    [Theory]
+    [InlineData("nameAsc", new[] { "U09", "U9" })]
+    [InlineData("nameDesc", new[] { "U9", "U09" })]
+    public async Task GetDivisions_SameNumberWithLeadingZero_ReturnsPredictableOrder(
+        string sort,
+        string[] expectedNames)
+    {
+        // Arrange
+        var league = await _client.CreateLeagueAsync("Test League");
+        var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
+        await CreateDivisionAsync(league.Id, season.Id, "U9");
+        await CreateDivisionAsync(league.Id, season.Id, "U09");
+
+        // Act
+        var divisions = await _client.GetFromJsonAsync<List<DivisionResponse>>(
+            $"/api/v1/leagues/{league.Id}/seasons/{season.Id}/divisions?sort={sort}");
 
         // Assert
         Assert.NotNull(divisions);
