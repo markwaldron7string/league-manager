@@ -1,1 +1,11 @@
-<h1>Divisions</h1>
+@if (season(); as currentSeason) {
+  <h1>{{ currentSeason.name }}</h1>
+}
+
+@if (divisions(); as divisionList) {
+  <ul>
+    @for (division of divisionList; track division.id) {
+      <li>{{ division.name }}</li>
+    }
+  </ul>
+}
