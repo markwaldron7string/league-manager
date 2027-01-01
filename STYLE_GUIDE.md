@@ -1,6 +1,6 @@
 # League Manager Style Guide
 
-Version 1.6. "League Manager" is a placeholder name until the project has a real one.
+Version 1.7. "League Manager" is a placeholder name until the project has a real one.
 
 ## 1. About this guide
 
@@ -343,6 +343,7 @@ Requests flow one way: **Component → Service → API**
 - Styles every page shares (forms, lists, links) go in `styles.scss`. Styles for one component go in its own `.scss` file.
 - Lists of items use plain `ul` and `li`
 - Dates use the browser's date input, so they stay `YYYY-MM-DD` text
+- Dropdowns use the browser's own `select` with `matNativeControl`, so phones show their built-in picker
 - Clear a form after a create with `formDirective.resetForm()`, not `form.reset()`, so no error shows on the empty form
 
 #### Errors
