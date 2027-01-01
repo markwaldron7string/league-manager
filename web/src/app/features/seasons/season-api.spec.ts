@@ -41,6 +41,27 @@ describe('SeasonApi', () => {
     expect(result).toEqual(seasons);
   });
 
+  it('gets one season in a league by id from the API', () => {
+    // Arrange
+    const season: Season = {
+      id: 8,
+      leagueId: 5,
+      name: 'Spring 2027',
+      startDate: '2027-03-01',
+      endDate: '2027-06-01',
+    };
+    let result: Season | undefined;
+
+    // Act
+    api.getSeason(5, 8).subscribe((response) => (result = response));
+    const request = httpTesting.expectOne(`${environment.apiBaseUrl}/api/v1/leagues/5/seasons/8`);
+    request.flush(season);
+
+    // Assert
+    expect(request.request.method).toBe('GET');
+    expect(result).toEqual(season);
+  });
+
   it('posts a new season to the league and returns the created season', () => {
     // Arrange
     const newSeason: CreateSeasonRequest = {
