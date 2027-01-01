@@ -10,4 +10,8 @@ export const routes: Routes = [
     path: 'leagues/:leagueId',
     loadComponent: () => import('./features/seasons/seasons-page').then((m) => m.SeasonsPage),
   },
+  {
+    path: 'leagues/:leagueId/seasons/:seasonId',
+    loadComponent: () => import('./features/divisions/divisions-page').then((m) => m.DivisionsPage),
+  },
 ];

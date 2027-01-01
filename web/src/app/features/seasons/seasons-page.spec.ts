@@ -63,6 +63,29 @@ describe('SeasonsPage', () => {
     expect(getSeasons).toHaveBeenCalledWith(5);
   });
 
+  it('links each season name to its divisions page', async () => {
+    // Arrange
+    const seasons: Season[] = [
+      { id: 9, leagueId: 5, name: 'Spring 2028', startDate: '2028-03-01', endDate: '2028-06-01' },
+      { id: 4, leagueId: 5, name: 'Fall 2027', startDate: '2027-09-01', endDate: '2027-11-15' },
+    ];
+
+    // Act
+    const fixture = await renderPage(
+      { getLeague: () => of({ id: 5, name: 'Cedar League' }) },
+      { getSeasons: () => of(seasons) },
+    );
+
+    // Assert
+    const page: HTMLElement = fixture.nativeElement;
+    const links = Array.from(page.querySelectorAll<HTMLAnchorElement>('li a'));
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Spring 2028', 'Fall 2027']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/leagues/5/seasons/9',
+      '/leagues/5/seasons/4',
+    ]);
+  });
+
   it('shows "No seasons yet." when the league has no seasons', async () => {
     // Act
     const fixture = await renderPage(
