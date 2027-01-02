@@ -30,4 +30,24 @@ public static class ParentCheckExtensions
             throw new NotFoundException($"Season {seasonId} was not found in league {leagueId}.");
         }
     }
+
+    public static async Task EnsureDivisionExistsAsync(
+        this LeagueManagerDbContext db,
+        int leagueId,
+        int seasonId,
+        int divisionId,
+        CancellationToken cancellationToken)
+    {
+        await db.EnsureSeasonExistsAsync(leagueId, seasonId, cancellationToken);
+
+        var divisionExists = await db.Divisions
+            .AnyAsync(
+                division => division.Id == divisionId && division.SeasonId == seasonId,
+                cancellationToken);
+
+        if (!divisionExists)
+        {
+            throw new NotFoundException($"Division {divisionId} was not found in season {seasonId}.");
+        }
+    }
 }
