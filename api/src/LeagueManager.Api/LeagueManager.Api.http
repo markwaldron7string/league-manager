@@ -170,7 +170,7 @@ Content-Type: application/json
 }
 
 ### Division to use (the id from a create division response)
-@divisionId = 14
+@divisionId = 1
 
 ### Get a division that exists (expect 200)
 GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions/{{divisionId}}
@@ -195,3 +195,46 @@ GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions?s
 
 ### List divisions with an unknown sort (expect 400 with a sort error)
 GET {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions?sort=banana
+
+### Teams: a second division in season {{seasonId}} (pick an id from the list divisions response)
+@otherDivisionId = 2
+
+### Create a team (expect 201). Change the name each time, league-sql keeps its data.
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions/{{divisionId}}/teams
+Content-Type: application/json
+
+{
+  "name": "Tigers"
+}
+
+### Duplicate team name, different case (expect 409)
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions/{{divisionId}}/teams
+Content-Type: application/json
+
+{
+  "name": "tigers"
+}
+
+### Same team name in a different division (expect 201 the first time)
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions/{{otherDivisionId}}/teams
+Content-Type: application/json
+
+{
+  "name": "Tigers"
+}
+
+### Blank team name (expect 400 with a Name error)
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions/{{divisionId}}/teams
+Content-Type: application/json
+
+{
+  "name": "   "
+}
+
+### Division that doesn't exist (expect 404)
+POST {{hostAddress}}/api/v1/leagues/{{leagueId}}/seasons/{{seasonId}}/divisions/99999/teams
+Content-Type: application/json
+
+{
+  "name": "Tigers"
+}
