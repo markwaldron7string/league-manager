@@ -117,7 +117,7 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         // Arrange
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        await CreateDivisionAsync(league.Id, season.Id, "U10");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "U10");
 
         // Act
         var response = await _client.PostAsJsonAsync(
@@ -135,7 +135,7 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         var league = await _client.CreateLeagueAsync("Test League");
         var firstSeason = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
         var secondSeason = await _client.CreateSeasonAsync(league.Id, "Fall 2027");
-        await CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
+        await _client.CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
 
         // Act
         var response = await _client.PostAsJsonAsync(
@@ -206,7 +206,7 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         // Arrange
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        var created = await CreateDivisionAsync(league.Id, season.Id, "U10");
+        var created = await _client.CreateDivisionAsync(league.Id, season.Id, "U10");
 
         // Act
         var response = await _client.GetAsync(
@@ -226,7 +226,7 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         var missingLeagueId = 99999;
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        var division = await CreateDivisionAsync(league.Id, season.Id, "U10");
+        var division = await _client.CreateDivisionAsync(league.Id, season.Id, "U10");
 
         // Act
         var response = await _client.GetAsync(
@@ -243,7 +243,7 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         var missingSeasonId = 99999;
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        var division = await CreateDivisionAsync(league.Id, season.Id, "U10");
+        var division = await _client.CreateDivisionAsync(league.Id, season.Id, "U10");
 
         // Act
         var response = await _client.GetAsync(
@@ -262,7 +262,7 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         var firstLeague = await _client.CreateLeagueAsync("First League");
         var secondLeague = await _client.CreateLeagueAsync("Second League");
         var season = await _client.CreateSeasonAsync(firstLeague.Id, "Spring 2027");
-        var division = await CreateDivisionAsync(firstLeague.Id, season.Id, "U10");
+        var division = await _client.CreateDivisionAsync(firstLeague.Id, season.Id, "U10");
 
         // Act
         var response = await _client.GetAsync(
@@ -299,7 +299,7 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         var league = await _client.CreateLeagueAsync("Test League");
         var firstSeason = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
         var secondSeason = await _client.CreateSeasonAsync(league.Id, "Fall 2027");
-        var division = await CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
+        var division = await _client.CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
 
         // Act
         var response = await _client.GetAsync(
@@ -324,9 +324,9 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         // Arrange
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        await CreateDivisionAsync(league.Id, season.Id, "U10");
-        await CreateDivisionAsync(league.Id, season.Id, "U9");
-        await CreateDivisionAsync(league.Id, season.Id, "U14");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "U10");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "U9");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "U14");
 
         // Act
         var divisions = await _client.GetFromJsonAsync<List<DivisionResponse>>(
@@ -347,8 +347,8 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         // Arrange
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        await CreateDivisionAsync(league.Id, season.Id, "Group 10 Boys");
-        await CreateDivisionAsync(league.Id, season.Id, "Group 2 Boys");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "Group 10 Boys");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "Group 2 Boys");
 
         // Act
         var divisions = await _client.GetFromJsonAsync<List<DivisionResponse>>(
@@ -369,8 +369,8 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         // Arrange
         var league = await _client.CreateLeagueAsync("Test League");
         var season = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
-        await CreateDivisionAsync(league.Id, season.Id, "U9");
-        await CreateDivisionAsync(league.Id, season.Id, "U09");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "U9");
+        await _client.CreateDivisionAsync(league.Id, season.Id, "U09");
 
         // Act
         var divisions = await _client.GetFromJsonAsync<List<DivisionResponse>>(
@@ -388,8 +388,8 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         var league = await _client.CreateLeagueAsync("Test League");
         var firstSeason = await _client.CreateSeasonAsync(league.Id, "Spring 2027");
         var secondSeason = await _client.CreateSeasonAsync(league.Id, "Fall 2027");
-        var expected = await CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
-        await CreateDivisionAsync(league.Id, secondSeason.Id, "U12");
+        var expected = await _client.CreateDivisionAsync(league.Id, firstSeason.Id, "U10");
+        await _client.CreateDivisionAsync(league.Id, secondSeason.Id, "U12");
 
         // Act
         var divisions = await _client.GetFromJsonAsync<List<DivisionResponse>>(
@@ -498,20 +498,5 @@ public class DivisionsControllerTests : IClassFixture<LeagueManagerApiFactory>, 
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.NotNull(problem);
         Assert.Equal(expectedDetail, problem.Detail);
-    }
-
-    private async Task<DivisionResponse> CreateDivisionAsync(
-        int leagueId,
-        int seasonId,
-        string name)
-    {
-        var response = await _client.PostAsJsonAsync(
-            $"/api/v1/leagues/{leagueId}/seasons/{seasonId}/divisions",
-            new CreateDivisionRequest(name));
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-
-        var division = await response.Content.ReadFromJsonAsync<DivisionResponse>();
-        Assert.NotNull(division);
-        return division;
     }
 }
