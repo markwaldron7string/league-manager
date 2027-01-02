@@ -40,4 +40,20 @@ public static class ApiClientExtensions
         Assert.NotNull(season);
         return season;
     }
+
+    public static async Task<DivisionResponse> CreateDivisionAsync(
+        this HttpClient client,
+        int leagueId,
+        int seasonId,
+        string name)
+    {
+        var response = await client.PostAsJsonAsync(
+            $"/api/v1/leagues/{leagueId}/seasons/{seasonId}/divisions",
+            new CreateDivisionRequest(name));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var division = await response.Content.ReadFromJsonAsync<DivisionResponse>();
+        Assert.NotNull(division);
+        return division;
+    }
 }
