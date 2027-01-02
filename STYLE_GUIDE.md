@@ -1,6 +1,6 @@
 # League Manager Style Guide
 
-Version 1.7. "League Manager" is a placeholder name until the project has a real one.
+Version 1.8. "League Manager" is a placeholder name until the project has a real one.
 
 ## 1. About this guide
 
@@ -109,7 +109,7 @@ Requests flow one way: **Controller → Service → Data**
 
 ### Routes
 
-- Plural nouns, lowercase, kebab-case, versioned: `/api/v1/leagues/{leagueId}/teams`
+- Plural nouns, lowercase, kebab-case, versioned: `/api/v1/leagues/{leagueId}/seasons`
 - Use the right HTTP verb: GET reads, POST creates, PUT updates, DELETE removes
 
 ### Errors
@@ -162,7 +162,7 @@ Requests flow one way: **Controller → Service → Data**
 
 - Every table has `CreatedAt` and `UpdatedAt`, stored in UTC
 - All dates and times are stored in UTC
-- Use database constraints, not just C# checks: NOT NULL for required columns, foreign keys always, unique constraints where needed (team name unique within a season)
+- Use database constraints, not just C# checks: NOT NULL for required columns, foreign keys always, unique constraints where needed (team name unique within a division)
 - Add indexes on foreign keys and on columns that get searched often
 - Default to EF Core and LINQ for queries. Use a stored procedure for heavier reporting queries. Standings will be the first one.
 
@@ -190,7 +190,7 @@ The goal: if a test suite is green, I trust the code. If I can't trust a green r
 - Every business rule and endpoint gets at least one success test and one failure test.
 - Every acceptance criterion on a story gets at least one test that proves it.
 - **Stored procedures** get integration tests against real SQL Server, including the awkward cases: no games played yet, ties, forfeits, a team with zero points.
-- **Database constraints** get tested on purpose. Try to break them (duplicate team name in a season, a game with no field) and assert the database refuses.
+- **Database constraints** get tested on purpose. Try to break them (duplicate team name in a division, a game with no field) and assert the database refuses.
 - **Migrations**: CI applies every migration to an empty database from scratch on every PR.
 - **Error responses** get tested too: check the status code and that the body is ProblemDetails.
 
